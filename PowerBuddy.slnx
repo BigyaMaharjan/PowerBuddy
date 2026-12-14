@@ -4,6 +4,7 @@
     <Project Path="src/PowerBuddy.WorkbookImport/PowerBuddy.WorkbookImport.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/PowerBuddy.Api.Tests/PowerBuddy.Api.Tests.csproj" />
     <Project Path="tests/PowerBuddy.WorkbookImport.Tests/PowerBuddy.WorkbookImport.Tests.csproj" />
   </Folder>
 </Solution>
