@@ -13,6 +13,8 @@ builder.Services.AddDbContext<AppDbContext>(o =>
 // Unhandled errors become ProblemDetails, without stack traces leaking to clients.
 builder.Services.AddProblemDetails();
 builder.Services.AddControllers();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddScoped<PowerBuddy.Api.Imports.ImportService>();
 
 var app = builder.Build();
 
