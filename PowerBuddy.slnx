@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/PowerBuddy.Api/PowerBuddy.Api.csproj" />
+    <Project Path="src/PowerBuddy.WorkbookImport/PowerBuddy.WorkbookImport.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/PowerBuddy.WorkbookImport.Tests/PowerBuddy.WorkbookImport.Tests.csproj" />
+  </Folder>
+</Solution>
