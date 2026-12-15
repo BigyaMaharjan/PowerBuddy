@@ -2,8 +2,13 @@ using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.OpenApi;
 using PowerBuddy.Api.Auth;
+using PowerBuddy.Api.Common;
+using PowerBuddy.Api.Imports;
 using PowerBuddy.Api.Persistence;
+using PowerBuddy.Api.Programs;
+using PowerBuddy.Api.Workouts;
 using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -16,6 +21,7 @@ builder.Services.AddDbContext<AppDbContext>(o =>
 
 // Unhandled errors become ProblemDetails, without stack traces leaking to clients.
 builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<AppExceptionHandler>();
 // WithViews only registers the antiforgery filter's dependencies; no views are rendered.
 builder.Services.AddControllersWithViews(o =>
 {
@@ -26,7 +32,32 @@ builder.Services.AddControllersWithViews(o =>
     .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
 builder.Services.AddAntiforgery(o => o.HeaderName = "X-CSRF-TOKEN");
 builder.Services.AddSingleton(TimeProvider.System);
-builder.Services.AddScoped<PowerBuddy.Api.Imports.ImportService>();
+// Layers: controllers (HTTP) -> services (rules, logging) -> repositories (EF queries).
+builder.Services.AddScoped<ImportService>();
+builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IImportRepository, ImportRepository>();
+builder.Services.AddScoped<IWorkbookUploadService, WorkbookUploadService>();
+builder.Services.AddScoped<IProgramRepository, ProgramRepository>();
+builder.Services.AddScoped<IProgramService, ProgramService>();
+builder.Services.AddScoped<IWorkoutRepository, WorkoutRepository>();
+builder.Services.AddScoped<IWorkoutService, WorkoutService>();
+
+// Swagger UI is for development only. Sign in with the cookie, then put a token from GET /api/auth/csrf in "csrf" (Authorize).
+builder.Services.AddSwaggerGen(o =>
+{
+    o.SwaggerDoc("v1", new OpenApiInfo { Title = "Power Buddy API", Version = "v1" });
+    o.AddSecurityDefinition("csrf", new OpenApiSecurityScheme
+    {
+        Type = SecuritySchemeType.ApiKey,
+        In = ParameterLocation.Header,
+        Name = "X-CSRF-TOKEN",
+        Description = "Antiforgery token from GET /api/auth/csrf. Sent on every POST, PUT and DELETE.",
+    });
+    o.AddSecurityRequirement(doc => new OpenApiSecurityRequirement
+    {
+        [new OpenApiSecuritySchemeReference("csrf", doc)] = [],
+    });
+});
 
 // Email/password accounts via ASP.NET Core Identity. The username is the email address.
 builder.Services.AddIdentityCore<AppUser>(o =>
@@ -65,6 +96,12 @@ var app = builder.Build();
 app.UseSerilogRequestLogging();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
 
 app.UseAuthentication();
 app.UseAuthorization();

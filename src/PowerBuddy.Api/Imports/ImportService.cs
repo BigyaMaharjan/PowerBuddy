@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using PowerBuddy.Api.Common;
 using PowerBuddy.Api.Persistence;
 using WB = PowerBuddy.WorkbookImport;
 
@@ -16,7 +17,7 @@ public sealed record ImportRequest(
 public sealed record ImportOutcome(string Status, int VersionsActivated, int Errors, int Warnings);
 
 // Turns a validated workbook into immutable program versions. A failed import never touches the active version.
-public sealed class ImportService(AppDbContext db, TimeProvider clock)
+public sealed class ImportService(AppDbContext db, TimeProvider clock, ILogger<ImportService> log)
 {
     public const long MaxWorkbookBytes = 20 * 1024 * 1024;
     public const string ParserVersion = "1.0";
@@ -24,7 +25,10 @@ public sealed class ImportService(AppDbContext db, TimeProvider clock)
     // shortcut: per-file in-process lock, only safe with one API instance; upgrade to a PostgreSQL advisory lock before scaling out.
     private static readonly ConcurrentDictionary<Guid, SemaphoreSlim> FileLocks = new();
 
-    public async Task<ImportOutcome> ImportAsync(ImportRequest request, Stream source, CancellationToken ct)
+    public Task<ImportOutcome> ImportAsync(ImportRequest request, Stream source, CancellationToken ct) =>
+        ServiceCall.RunAsync(log, nameof(ImportService), () => ImportCoreAsync(request, source, ct));
+
+    private async Task<ImportOutcome> ImportCoreAsync(ImportRequest request, Stream source, CancellationToken ct)
     {
         using var buffer = new MemoryStream();
         await CopyLimitedAsync(source, buffer, MaxWorkbookBytes, ct);

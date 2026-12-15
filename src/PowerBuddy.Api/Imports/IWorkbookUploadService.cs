@@ -1,0 +1,9 @@
+using PowerBuddy.Api.Auth;
+
+namespace PowerBuddy.Api.Imports;
+
+public interface IWorkbookUploadService
+{
+    Task<ImportOutcome> UploadAsync(Caller coach, Stream workbook, CancellationToken ct);
+    Task<IList<ImportRunResponse>> ListRunsAsync(CancellationToken ct);
+}

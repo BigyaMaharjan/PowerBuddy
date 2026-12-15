@@ -1,5 +1,6 @@
 using ClosedXML.Excel;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
 using PowerBuddy.Api.Imports;
 using PowerBuddy.Api.Persistence;
 using Xunit;
@@ -81,7 +82,7 @@ public class ImportServiceTests
         await db.SaveChangesAsync();
 
         var request = new ImportRequest(run.Id, file.Id, AthleteId: Guid.NewGuid(), CoachId: Guid.NewGuid());
-        return (request, new ImportService(db, TimeProvider.System), db);
+        return (request, new ImportService(db, TimeProvider.System, NullLogger<ImportService>.Instance), db);
     }
 
     [SkippableFact]
