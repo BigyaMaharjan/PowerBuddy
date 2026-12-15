@@ -1,8 +1,12 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using PowerBuddy.Api.Auth;
 
 namespace PowerBuddy.Api.Persistence;
 
-public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
+public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
+    : IdentityDbContext<AppUser, IdentityRole<Guid>, Guid>(options)
 {
     public DbSet<GoogleDriveConnection> GoogleDriveConnections => Set<GoogleDriveConnection>();
     public DbSet<DriveFile> DriveFiles => Set<DriveFile>();
@@ -22,6 +26,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 
     protected override void OnModelCreating(ModelBuilder b)
     {
+        base.OnModelCreating(b);
+
         // Enums as readable text, matching the spec's VARCHAR status columns.
         b.Entity<ProgramVersion>().Property(p => p.ImportStatus).HasConversion<string>().HasMaxLength(30);
         b.Entity<WorkoutSession>().Property(p => p.Status).HasConversion<string>().HasMaxLength(30);
@@ -40,6 +46,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         b.Entity<DriveFile>(e =>
         {
             e.HasKey(x => x.Id);
+            // Null for manually uploaded workbooks, which have no Drive connection.
             e.HasOne(x => x.Connection).WithMany().HasForeignKey(x => x.ConnectionId);
             e.HasIndex(x => new { x.ConnectionId, x.GoogleFileId }).IsUnique();
             e.Property(x => x.GoogleFileId).HasMaxLength(255);

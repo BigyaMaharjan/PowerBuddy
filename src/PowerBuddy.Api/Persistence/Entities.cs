@@ -23,7 +23,7 @@ public sealed class GoogleDriveConnection
 public sealed class DriveFile
 {
     public Guid Id { get; set; }
-    public Guid ConnectionId { get; set; }
+    public Guid? ConnectionId { get; set; }
     public GoogleDriveConnection? Connection { get; set; }
     public required string GoogleFileId { get; set; }
     public required string FileName { get; set; }
