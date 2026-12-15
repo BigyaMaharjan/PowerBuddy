@@ -1,0 +1,163 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using Microsoft.AspNetCore.Mvc.Testing;
+using PowerBuddy.Api.Auth;
+using Xunit;
+
+namespace PowerBuddy.Api.Tests;
+
+// End-to-end API checks against a real PostgreSQL. Needs the fixture database; otherwise each test is skipped.
+[Collection("api")]
+public sealed class ApiTests(ApiFixture fixture)
+{
+    private const string CoachEmail = "coach@test.local";
+    private const string AthleteEmail = "athlete@test.local";
+    private const string OtherAthleteEmail = "athlete2@test.local";
+
+    private static readonly WebApplicationFactoryClientOptions Https = new() { BaseAddress = new Uri("https://localhost") };
+
+    [SkippableFact]
+    public async Task Anonymous_request_is_unauthorized_not_redirected()
+    {
+        Skip.IfNot(fixture.Available, fixture.UnavailableReason);
+        var client = fixture.Factory!.CreateClient(Https);
+
+        var response = await client.GetAsync("/api/me");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [SkippableFact]
+    public async Task Wrong_password_is_rejected()
+    {
+        Skip.IfNot(fixture.Available, fixture.UnavailableReason);
+        var client = await WithCsrfAsync(fixture.Factory!.CreateClient(Https));
+
+        var response = await client.PostAsJsonAsync("/api/auth/login", new { email = "nobody@test.local", password = "Wrong-Password-123" });
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [SkippableFact]
+    public async Task Unsafe_request_without_csrf_token_is_refused()
+    {
+        Skip.IfNot(fixture.Available, fixture.UnavailableReason);
+        var client = fixture.Factory!.CreateClient(Https);
+
+        var response = await client.PostAsJsonAsync("/api/auth/login", new { email = "x@test.local", password = "Wrong-Password-123" });
+
+        Assert.NotEqual(HttpStatusCode.OK, response.StatusCode);
+        Assert.NotEqual(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    // One ordered scenario, because each step depends on the data the previous step created.
+    [SkippableFact]
+    public async Task Coach_imports_and_athlete_logs_workout_with_ownership_and_history_rules()
+    {
+        Skip.IfNot(fixture.Available, fixture.UnavailableReason);
+        var factory = fixture.Factory!;
+
+        await fixture.CreateUserAsync(Roles.Coach, CoachEmail);
+        await fixture.CreateUserAsync(Roles.Athlete, AthleteEmail);
+        var coach = await LoginAsync(CoachEmail);
+        var athlete = await LoginAsync(AthleteEmail);
+
+        // Only the coach may upload.
+        var forbidden = await athlete.PostAsync("/api/imports/upload", Upload(ApiFixture.Workbook(80)));
+        Assert.Equal(HttpStatusCode.Forbidden, forbidden.StatusCode);
+
+        var first = await coach.PostAsync("/api/imports/upload", Upload(ApiFixture.Workbook(80)));
+        Assert.Equal(HttpStatusCode.OK, first.StatusCode);
+        var firstOutcome = await first.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("Succeeded", firstOutcome.GetProperty("status").GetString());
+        Assert.Equal(2, firstOutcome.GetProperty("versionsActivated").GetInt32());
+
+        // The athlete sees the program and can drill down to a training day.
+        var programs = await athlete.GetFromJsonAsync<JsonElement[]>("/api/programs/active");
+        var build = programs!.Single(p => p.GetProperty("name").GetString() == "BUILD");
+        var programId = build.GetProperty("id").GetGuid();
+        var versions = await athlete.GetFromJsonAsync<JsonElement[]>($"/api/programs/{programId}/versions");
+        Assert.Single(versions!);
+        Assert.Equal("Active", versions![0].GetProperty("status").GetString());
+        var versionId = versions[0].GetProperty("id").GetGuid();
+        var version = await athlete.GetFromJsonAsync<JsonElement>($"/api/program-versions/{versionId}");
+        var dayId = version.GetProperty("weeks")[0].GetProperty("days")[0].GetProperty("id").GetGuid();
+        var day = await athlete.GetFromJsonAsync<JsonElement>($"/api/training-days/{dayId}");
+        Assert.Equal(2, day.GetProperty("exercises")[0].GetProperty("sets").GetArrayLength());
+
+        // Uploading identical content does not create a new version.
+        var unchanged = await coach.PostAsync("/api/imports/upload", Upload(ApiFixture.Workbook(80)));
+        var unchangedOutcome = await unchanged.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal("NoChange", unchangedOutcome.GetProperty("status").GetString());
+
+        // Start a session. It snapshots the exercise list and pins the program version.
+        var created = await athlete.PostAsJsonAsync("/api/workout-sessions", new { trainingDayId = dayId, sessionDate = "2026-12-20" });
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var session = await created.Content.ReadFromJsonAsync<JsonElement>();
+        var sessionId = session.GetProperty("session").GetProperty("id").GetGuid();
+        var pinnedVersion = session.GetProperty("session").GetProperty("programVersionId").GetGuid();
+        var performedExerciseId = session.GetProperty("exercises")[0].GetProperty("id").GetGuid();
+
+        // An offline retry with the same client id updates the one row. It never adds a second.
+        var setBody = new
+        {
+            clientRecordId = Guid.NewGuid(), performedExerciseId, setNumber = 1,
+            actualReps = 5, actualWeightKg = 100.0m, actualEffort = 8.0m, effortScale = "RPE", completed = true, notes = (string?)null, recordedAt = (DateTimeOffset?)null,
+        };
+        var firstSet = await athlete.PostAsJsonAsync("/api/performed-sets", setBody);
+        Assert.Equal(HttpStatusCode.Created, firstSet.StatusCode);
+        var retry = await athlete.PostAsJsonAsync("/api/performed-sets", setBody);
+        Assert.Equal(HttpStatusCode.OK, retry.StatusCode);
+        Assert.Equal(
+            (await firstSet.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid(),
+            (await retry.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetGuid());
+
+        var detail = await athlete.GetFromJsonAsync<JsonElement>($"/api/workout-sessions/{sessionId}");
+        Assert.Single(detail.GetProperty("exercises")[0].GetProperty("sets").EnumerateArray());
+
+        // A changed workbook creates a new version. The session keeps the version it was started against.
+        var changed = await coach.PostAsync("/api/imports/upload", Upload(ApiFixture.Workbook(85)));
+        Assert.Equal("Succeeded", (await changed.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("status").GetString());
+        var afterImport = await athlete.GetFromJsonAsync<JsonElement>($"/api/workout-sessions/{sessionId}");
+        Assert.Equal(pinnedVersion, afterImport.GetProperty("session").GetProperty("programVersionId").GetGuid());
+
+        // Another athlete cannot see or change this session, and gets the same answer as for a missing one.
+        await fixture.CreateUserAsync(Roles.Athlete, OtherAthleteEmail);
+        var other = await LoginAsync(OtherAthleteEmail);
+        Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync($"/api/workout-sessions/{sessionId}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await other.PostAsync($"/api/workout-sessions/{sessionId}/complete", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await other.GetAsync($"/api/training-days/{dayId}")).StatusCode);
+
+        // The coach can review sessions but cannot start or write one.
+        Assert.Equal(HttpStatusCode.OK, (await coach.GetAsync($"/api/workout-sessions/{sessionId}")).StatusCode);
+        var coachWrite = await coach.PostAsJsonAsync("/api/workout-sessions", new { trainingDayId = dayId, sessionDate = "2026-12-21" });
+        Assert.Equal(HttpStatusCode.Forbidden, coachWrite.StatusCode);
+
+        var completed = await athlete.PostAsync($"/api/workout-sessions/{sessionId}/complete", null);
+        Assert.Equal(HttpStatusCode.OK, completed.StatusCode);
+        Assert.Equal("Completed", (await completed.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("session").GetProperty("status").GetString());
+    }
+
+    private async Task<HttpClient> WithCsrfAsync(HttpClient client)
+    {
+        var csrf = await client.GetFromJsonAsync<JsonElement>("/api/auth/csrf");
+        client.DefaultRequestHeaders.Add("X-CSRF-TOKEN", csrf.GetProperty("token").GetString());
+        return client;
+    }
+
+    private async Task<HttpClient> LoginAsync(string email)
+    {
+        var client = await WithCsrfAsync(fixture.Factory!.CreateClient(Https));
+        var response = await client.PostAsJsonAsync("/api/auth/login", new { email, password = ApiFixture.Password });
+        response.EnsureSuccessStatusCode();
+        return client;
+    }
+
+    private static MultipartFormDataContent Upload(byte[] workbook)
+    {
+        var content = new MultipartFormDataContent();
+        content.Add(new ByteArrayContent(workbook), "file", "program.xlsx");
+        return content;
+    }
+}
