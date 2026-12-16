@@ -200,19 +200,22 @@ public sealed class ApiTests(ApiFixture fixture)
         Assert.Equal(2, preview.GetProperty("sheets").GetArrayLength());
     }
 
-    private async Task<HttpClient> WithCsrfAsync(HttpClient client)
+    // Antiforgery tokens are bound to the signed-in user, so this must run again after every sign-in.
+    private static async Task<HttpClient> WithCsrfAsync(HttpClient client)
     {
         var csrf = await client.GetFromJsonAsync<JsonElement>("/api/auth/csrf");
+        client.DefaultRequestHeaders.Remove("X-CSRF-TOKEN");
         client.DefaultRequestHeaders.Add("X-CSRF-TOKEN", csrf.GetProperty("token").GetString());
         return client;
     }
 
     private async Task<HttpClient> LoginAsync(string email)
     {
-        var client = await WithCsrfAsync(fixture.Factory!.CreateClient(Https));
+        var client = fixture.Factory!.CreateClient(Https);
+        await WithCsrfAsync(client);
         var response = await client.PostAsJsonAsync("/api/auth/login", new { email, password = ApiFixture.Password });
         response.EnsureSuccessStatusCode();
-        return client;
+        return await WithCsrfAsync(client);
     }
 
     private static MultipartFormDataContent Upload(byte[] workbook)

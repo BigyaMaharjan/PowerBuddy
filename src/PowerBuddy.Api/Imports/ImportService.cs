@@ -34,10 +34,9 @@ public sealed class ImportService(AppDbContext db, WB.MappingProfile mapping, Ti
         {
             using var buffer = new MemoryStream();
             await CopyLimitedAsync(source, buffer, MaxWorkbookBytes, ct);
-            var hash = Hash(buffer);
-
             buffer.Position = 0;
             var parsed = WB.WorkbookParser.Parse(buffer, mapping);
+            var hash = ContentHash(parsed);
             var unchanged = await db.DriveFiles.AnyAsync(f => f.Checksum == hash, ct);
 
             var sheets = parsed.Programs.Select(p => new PreviewSheet(
@@ -52,20 +51,25 @@ public sealed class ImportService(AppDbContext db, WB.MappingProfile mapping, Ti
             return new ImportPreview(hash, unchanged, !parsed.HasErrors, sheets, issues);
         });
 
-    private static string Hash(MemoryStream buffer) =>
-        Convert.ToHexString(SHA256.HashData(buffer.GetBuffer().AsSpan(0, (int)buffer.Length))).ToLowerInvariant();
+    // Hashes the parsed weeks, not the file bytes. Excel and ClosedXML stamp save times into the file, so the same content
+    // can arrive as different bytes; that must not look like a new version.
+    private static string ContentHash(WB.WorkbookParseResult parsed) =>
+        Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(
+            parsed.Programs.Select(p => new { p.SheetName, p.Weeks })))).ToLowerInvariant();
 
     private async Task<ImportOutcome> ImportCoreAsync(ImportRequest request, Stream source, CancellationToken ct)
     {
         using var buffer = new MemoryStream();
         await CopyLimitedAsync(source, buffer, MaxWorkbookBytes, ct);
-        var hash = Hash(buffer);
+        buffer.Position = 0;
+        var parsed = WB.WorkbookParser.Parse(buffer, mapping);
+        var hash = ContentHash(parsed);
 
         var gate = FileLocks.GetOrAdd(request.DriveFileId, _ => new SemaphoreSlim(1, 1));
         await gate.WaitAsync(ct);
         try
         {
-            return await ImportLockedAsync(request, buffer, hash, ct);
+            return await ImportLockedAsync(request, parsed, hash, ct);
         }
         finally
         {
@@ -73,7 +77,7 @@ public sealed class ImportService(AppDbContext db, WB.MappingProfile mapping, Ti
         }
     }
 
-    private async Task<ImportOutcome> ImportLockedAsync(ImportRequest request, MemoryStream buffer, string hash, CancellationToken ct)
+    private async Task<ImportOutcome> ImportLockedAsync(ImportRequest request, WB.WorkbookParseResult parsed, string hash, CancellationToken ct)
     {
         var now = clock.GetUtcNow();
         var file = await db.DriveFiles.SingleAsync(f => f.Id == request.DriveFileId, ct);
@@ -86,8 +90,6 @@ public sealed class ImportService(AppDbContext db, WB.MappingProfile mapping, Ti
             return new ImportOutcome("NoChange", 0, 0, 0);
         }
 
-        buffer.Position = 0;
-        var parsed = WB.WorkbookParser.Parse(buffer, mapping);
         var warnings = ToWarnings(parsed);
         var errorCount = warnings.Count(w => w.Severity == ImportIssueSeverity.Error);
         var warningCount = warnings.Count(w => w.Severity == ImportIssueSeverity.Warning);

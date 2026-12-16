@@ -110,7 +110,7 @@ public class ImportServiceTests
         var second = await service.ImportAsync(request, new MemoryStream(Workbook(100)), CancellationToken.None);
 
         Assert.Equal("NoChange", second.Status);
-        Assert.Equal(2, await db.ProgramVersions.CountAsync());
+        Assert.Equal(2, await db.ProgramVersions.CountAsync(v => ProgramIds(db, request.AthleteId).Contains(v.ProgramId)));
     }
 
     [SkippableFact]
@@ -140,7 +140,7 @@ public class ImportServiceTests
         var broken = await service.ImportAsync(request, new MemoryStream(Workbook(-1)), CancellationToken.None);
 
         Assert.Equal("Failed", broken.Status);
-        Assert.Equal(2, await db.ProgramVersions.CountAsync());
+        Assert.Equal(2, await db.ProgramVersions.CountAsync(v => ProgramIds(db, request.AthleteId).Contains(v.ProgramId)));
         var build = await db.ProgramVersions
             .SingleAsync(v => v.SheetName == "BUILD" && ProgramIds(db, request.AthleteId).Contains(v.ProgramId) && v.VersionNumber == 1);
         Assert.Equal(ImportStatus.Active, build.ImportStatus);
