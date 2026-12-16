@@ -1,0 +1,43 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: powerbuddy_test
+          POSTGRES_USER: powerbuddy
+          POSTGRES_PASSWORD: powerbuddy_dev
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U powerbuddy"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      POWERBUDDY_TEST_DB: Host=localhost;Port=5432;Database=powerbuddy_test;Username=powerbuddy;Password=powerbuddy_dev
+      POWERBUDDY_API_TEST_DB: Host=localhost;Port=5432;Database=powerbuddy_api_test;Username=powerbuddy;Password=powerbuddy_dev
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Create the API test database
+        env:
+          PGPASSWORD: powerbuddy_dev
+        run: psql -h localhost -U powerbuddy -d powerbuddy_test -c "CREATE DATABASE powerbuddy_api_test OWNER powerbuddy;"
+      - run: dotnet build PowerBuddy.slnx --configuration Release
+      - run: dotnet test PowerBuddy.slnx --configuration Release --no-build
+
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t powerbuddy-api:ci .

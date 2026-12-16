@@ -1,0 +1,13 @@
+# Keep the build context small, and keep secrets and the coach's workbook out of the image.
+**/bin
+**/obj
+**/.vs
+**/keys
+.git
+.github
+.claude
+tests
+*.xlsx
+*.md
+.env
+**/appsettings.Development.json

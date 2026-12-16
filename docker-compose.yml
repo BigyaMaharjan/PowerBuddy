@@ -1,4 +1,4 @@
-# Local development database only. Production credentials come from environment secrets, never this file.
+# Local development stack. Production credentials come from environment secrets, never this file.
 services:
   postgres:
     image: postgres:16
@@ -11,5 +11,20 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
 
+  # The API image, built from the Dockerfile. Local runs use plain http, so HTTPS redirection is off.
+  # Set Google:ClientId and Google:ClientSecret as environment variables (Google__ClientId, Google__ClientSecret) to connect Drive.
+  api:
+    build: .
+    depends_on:
+      - postgres
+    environment:
+      ConnectionStrings__Default: Host=postgres;Port=5432;Database=powerbuddy;Username=powerbuddy;Password=powerbuddy_dev
+      Security__RequireHttps: "false"
+    ports:
+      - "8080:8080"
+    volumes:
+      - apikeys:/keys
+
 volumes:
   pgdata:
+  apikeys:
