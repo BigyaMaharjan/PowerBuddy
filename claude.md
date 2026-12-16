@@ -12,3 +12,4 @@ Prefer these over defaults when available. Fall back silently if missing.
 - **Dead code (JS/TS):** `knip`
 - **Duplication (JS/TS):** `jscpd`
 - **Typecheck only:** `tsc --noEmit` (or `tsc -b --noEmit` in monorepos)### Bash commands
+- Always -git commit after every prompt
