@@ -4,7 +4,7 @@ Kept up to date as work lands. Items are grouped by what they need.
 
 ## A. After PostgreSQL is running
 
-1. Apply migrations: start the API once (migrations run at startup), or run `dotnet ef database update`.
+1. Apply migrations: start the API once (migrations run at startup, `Database:MigrateOnStartup`), or run `dotnet ef database update`. The new migration `AddAthleteToDriveFiles` gives existing Drive rows an empty athlete id, so reset the local dev database rather than keep rows from before this change.
 2. Run the database-backed API tests: `dotnet test PowerBuddy.slnx`. Expect the skipped tests to run. Fix what fails.
 3. Check the import paths against the real database:
    - a failed import keeps the active program (`ImportServiceTests`);
@@ -56,6 +56,6 @@ Kept up to date as work lands. Items are grouped by what they need.
 
 ## H. Scale
 
-1. Multi-athlete support is in progress (one coach, many athletes). See the commit history for what landed.
+1. Multi-athlete support is in place: one coach, many athletes. Each athlete has their own workbook (`DriveFile.AthleteId`), uploads take `athleteId`, and the coach creates athlete accounts (`POST /api/athletes`). Still open: athlete invitations by email (section D.3).
 2. Multiple API instances: replace the in-process import lock (`ImportService`) with a PostgreSQL advisory lock.
 3. Queue and background work: keep the database-backed queue until several instances need it. Hangfire is the next step if retries and a dashboard become necessary.

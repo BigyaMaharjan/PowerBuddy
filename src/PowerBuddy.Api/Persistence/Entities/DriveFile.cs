@@ -11,6 +11,8 @@ public sealed class DriveFile
     public DateTimeOffset? DriveModifiedAt { get; set; }
     public string? DriveVersion { get; set; }
     public string? Checksum { get; set; }
+    // The athlete whose program this workbook feeds. One coach can keep one active workbook per athlete.
+    public Guid AthleteId { get; set; }
     public bool IsActiveSource { get; set; }
     public DateTimeOffset? LastSyncedAt { get; set; }
     public DateTimeOffset CreatedAt { get; set; }

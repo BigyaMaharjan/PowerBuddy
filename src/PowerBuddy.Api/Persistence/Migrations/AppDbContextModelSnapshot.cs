@@ -315,6 +315,10 @@ namespace PowerBuddy.Api.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<Guid>("AthleteId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("athlete_id");
+
                     b.Property<string>("Checksum")
                         .HasMaxLength(128)
                         .HasColumnType("character varying(128)")
@@ -366,9 +370,12 @@ namespace PowerBuddy.Api.Persistence.Migrations
                     b.HasKey("Id")
                         .HasName("pk_drive_files");
 
-                    b.HasIndex("ConnectionId", "GoogleFileId")
+                    b.HasIndex("AthleteId", "IsActiveSource")
+                        .HasDatabaseName("ix_drive_files_athlete_id_is_active_source");
+
+                    b.HasIndex("ConnectionId", "GoogleFileId", "AthleteId")
                         .IsUnique()
-                        .HasDatabaseName("ix_drive_files_connection_id_google_file_id");
+                        .HasDatabaseName("ix_drive_files_connection_id_google_file_id_athlete_id");
 
                     b.ToTable("drive_files", (string)null);
                 });

@@ -11,14 +11,14 @@ public sealed class WorkbookUploadService(
 {
     private const string ServiceName = nameof(WorkbookUploadService);
 
-    public Task<ImportOutcome> UploadAsync(Caller coach, Stream workbook, CancellationToken ct) =>
+    public Task<ImportOutcome> UploadAsync(Caller coach, Guid athleteId, Stream workbook, CancellationToken ct) =>
         ServiceCall.RunAsync(log, ServiceName, async () =>
         {
-            // One athlete and one coach in this release, so the athlete is the single member of the Athlete role.
-            var athlete = (await users.GetUsersInRoleAsync(Roles.Athlete)).FirstOrDefault()
-                ?? throw AppException.Conflict("No athlete account exists yet.");
+            var athlete = await users.FindByIdAsync(athleteId.ToString());
+            if (athlete is null || !await users.IsInRoleAsync(athlete, Roles.Athlete))
+                throw AppException.BadRequest("No athlete account with that id.");
             var now = clock.GetUtcNow();
-            var source = await imports.GetOrAddManualSourceAsync(now, ct);
+            var source = await imports.GetOrAddManualSourceAsync(athlete.Id, now, ct);
 
             var sync = new SyncRun
             {

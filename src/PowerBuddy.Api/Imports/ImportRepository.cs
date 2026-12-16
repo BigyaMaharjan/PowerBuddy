@@ -7,11 +7,11 @@ public sealed class ImportRepository(AppDbContext db) : IImportRepository
 {
     private const string ManualFileId = "manual-upload";
 
-    public async Task<DriveFile> GetOrAddManualSourceAsync(DateTimeOffset now, CancellationToken ct) =>
-        await db.DriveFiles.SingleOrDefaultAsync(f => f.ConnectionId == null && f.GoogleFileId == ManualFileId, ct)
+    public async Task<DriveFile> GetOrAddManualSourceAsync(Guid athleteId, DateTimeOffset now, CancellationToken ct) =>
+        await db.DriveFiles.SingleOrDefaultAsync(f => f.ConnectionId == null && f.GoogleFileId == ManualFileId && f.AthleteId == athleteId, ct)
         ?? db.DriveFiles.Add(new DriveFile
         {
-            Id = Guid.NewGuid(), ConnectionId = null, GoogleFileId = ManualFileId,
+            Id = Guid.NewGuid(), ConnectionId = null, GoogleFileId = ManualFileId, AthleteId = athleteId,
             FileName = "Manual upload", MimeType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
             IsActiveSource = false, CreatedAt = now,
         }).Entity;
