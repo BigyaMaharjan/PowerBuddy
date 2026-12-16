@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
 using PowerBuddy.Api.Auth;
 using PowerBuddy.Api.Common;
+using PowerBuddy.Api.DriveIntegration;
 using PowerBuddy.Api.Imports;
 using PowerBuddy.Api.Persistence;
 using PowerBuddy.Api.Programs;
@@ -41,6 +42,9 @@ builder.Services.AddScoped<IProgramRepository, ProgramRepository>();
 builder.Services.AddScoped<IProgramService, ProgramService>();
 builder.Services.AddScoped<IWorkoutRepository, WorkoutRepository>();
 builder.Services.AddScoped<IWorkoutService, WorkoutService>();
+builder.Services.AddScoped<IDriveRepository, DriveRepository>();
+builder.Services.AddScoped<IDriveGateway, GoogleDriveGateway>();
+builder.Services.AddScoped<IDriveSyncService, DriveSyncService>();
 
 // Swagger UI is for development only. Sign in with the cookie, then put a token from GET /api/auth/csrf in "csrf" (Authorize).
 builder.Services.AddSwaggerGen(o =>
@@ -71,7 +75,25 @@ builder.Services.AddIdentityCore<AppUser>(o =>
     .AddEntityFrameworkStores<AppDbContext>()
     .AddSignInManager();
 
-builder.Services.AddAuthentication(IdentityConstants.ApplicationScheme).AddIdentityCookies();
+// Google Drive consent for the coach. Client id and secret come from user-secrets or environment, never source.
+var authentication = builder.Services.AddAuthentication(IdentityConstants.ApplicationScheme);
+authentication.AddIdentityCookies();
+authentication.AddGoogle(DriveAuth.Scheme, o =>
+    {
+        o.ClientId = builder.Configuration["Google:ClientId"] ?? "";
+        o.ClientSecret = builder.Configuration["Google:ClientSecret"] ?? "";
+        o.CallbackPath = DriveAuth.CallbackPath;
+        o.SignInScheme = IdentityConstants.ExternalScheme;
+        o.SaveTokens = true;
+        o.AccessType = "offline";
+        o.Scope.Add(DriveAuth.ReadOnlyScope);
+        // Google issues a refresh token only on consent, so ask again on every connect.
+        o.Events.OnRedirectToAuthorizationEndpoint = ctx =>
+        {
+            ctx.Response.Redirect(ctx.RedirectUri + "&prompt=consent");
+            return Task.CompletedTask;
+        };
+    });
 builder.Services.ConfigureApplicationCookie(c =>
 {
     c.Cookie.HttpOnly = true;

@@ -139,6 +139,21 @@ public sealed class ApiTests(ApiFixture fixture)
         Assert.Equal("Completed", (await completed.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("session").GetProperty("status").GetString());
     }
 
+    // Without a Google connection, sync is refused and the callback has no token to store.
+    [SkippableFact]
+    public async Task Drive_sync_and_callback_are_refused_without_a_google_connection()
+    {
+        Skip.IfNot(fixture.Available, fixture.UnavailableReason);
+        await fixture.CreateUserAsync(Roles.Coach, "drive-coach@test.local");
+        var coach = await LoginAsync("drive-coach@test.local");
+
+        var sync = await coach.PostAsync("/api/drive/sync", null);
+        Assert.Equal(HttpStatusCode.Conflict, sync.StatusCode);
+
+        var callback = await coach.GetAsync("/api/drive/connected");
+        Assert.Equal(HttpStatusCode.BadRequest, callback.StatusCode);
+    }
+
     private async Task<HttpClient> WithCsrfAsync(HttpClient client)
     {
         var csrf = await client.GetFromJsonAsync<JsonElement>("/api/auth/csrf");
