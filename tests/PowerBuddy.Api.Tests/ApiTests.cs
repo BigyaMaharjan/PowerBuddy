@@ -159,6 +159,25 @@ public sealed class ApiTests(ApiFixture fixture)
         Assert.Empty(runs!);
     }
 
+    [SkippableFact]
+    public async Task Import_preview_reports_sheets_and_refuses_athletes()
+    {
+        Skip.IfNot(fixture.Available, fixture.UnavailableReason);
+        await fixture.CreateUserAsync(Roles.Coach, "preview-coach@test.local");
+        await fixture.CreateUserAsync(Roles.Athlete, "preview-athlete@test.local");
+        var coach = await LoginAsync("preview-coach@test.local");
+        var athlete = await LoginAsync("preview-athlete@test.local");
+
+        var forbidden = await athlete.PostAsync("/api/imports/preview", Upload(ApiFixture.Workbook(80)));
+        Assert.Equal(HttpStatusCode.Forbidden, forbidden.StatusCode);
+
+        var response = await coach.PostAsync("/api/imports/preview", Upload(ApiFixture.Workbook(80)));
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var preview = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.True(preview.GetProperty("canActivate").GetBoolean());
+        Assert.Equal(2, preview.GetProperty("sheets").GetArrayLength());
+    }
+
     private async Task<HttpClient> WithCsrfAsync(HttpClient client)
     {
         var csrf = await client.GetFromJsonAsync<JsonElement>("/api/auth/csrf");

@@ -54,6 +54,19 @@ public sealed class WorkbookUploadService(
             }
         });
 
+    public Task<ImportPreview> PreviewAsync(Stream workbook, CancellationToken ct) =>
+        ServiceCall.RunAsync(log, ServiceName, async () =>
+        {
+            try
+            {
+                return await importer.PreviewAsync(workbook, ct);
+            }
+            catch (InvalidDataException ex)
+            {
+                throw AppException.BadRequest(ex.Message);
+            }
+        });
+
     public Task<IList<ImportRunResponse>> ListRunsAsync(CancellationToken ct) =>
         ServiceCall.RunAsync(log, ServiceName, () => imports.ListRecentRunsAsync(ct));
 }

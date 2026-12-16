@@ -28,11 +28,38 @@ public sealed class ImportService(AppDbContext db, TimeProvider clock, ILogger<I
     public Task<ImportOutcome> ImportAsync(ImportRequest request, Stream source, CancellationToken ct) =>
         ServiceCall.RunAsync(log, nameof(ImportService), () => ImportCoreAsync(request, source, ct));
 
+    // Parses and reports what an import would do. Nothing is written, so the active program is never touched.
+    public Task<ImportPreview> PreviewAsync(Stream source, CancellationToken ct) =>
+        ServiceCall.RunAsync(log, nameof(ImportService), async () =>
+        {
+            using var buffer = new MemoryStream();
+            await CopyLimitedAsync(source, buffer, MaxWorkbookBytes, ct);
+            var hash = Hash(buffer);
+
+            buffer.Position = 0;
+            var parsed = WB.WorkbookParser.Parse(buffer, new WB.MappingProfile());
+            var unchanged = await db.DriveFiles.AnyAsync(f => f.Checksum == hash, ct);
+
+            var sheets = parsed.Programs.Select(p => new PreviewSheet(
+                p.SheetName,
+                p.Weeks.Count,
+                p.Weeks.Sum(w => w.Days.Count),
+                p.Weeks.Sum(w => w.Days.Sum(d => d.Exercises.Count)),
+                p.Weeks.Sum(w => w.Days.Sum(d => d.Exercises.Sum(e => e.Sets.Count))),
+                p.HasErrors)).ToList();
+            var issues = ToWarnings(parsed)
+                .Select(w => new ImportWarningResponse(w.SheetName, w.CellReference, w.Severity, w.Message)).ToList();
+            return new ImportPreview(hash, unchanged, !parsed.HasErrors, sheets, issues);
+        });
+
+    private static string Hash(MemoryStream buffer) =>
+        Convert.ToHexString(SHA256.HashData(buffer.GetBuffer().AsSpan(0, (int)buffer.Length))).ToLowerInvariant();
+
     private async Task<ImportOutcome> ImportCoreAsync(ImportRequest request, Stream source, CancellationToken ct)
     {
         using var buffer = new MemoryStream();
         await CopyLimitedAsync(source, buffer, MaxWorkbookBytes, ct);
-        var hash = Convert.ToHexString(SHA256.HashData(buffer.GetBuffer().AsSpan(0, (int)buffer.Length))).ToLowerInvariant();
+        var hash = Hash(buffer);
 
         var gate = FileLocks.GetOrAdd(request.DriveFileId, _ => new SemaphoreSlim(1, 1));
         await gate.WaitAsync(ct);

@@ -6,4 +6,5 @@ public interface IWorkbookUploadService
 {
     Task<ImportOutcome> UploadAsync(Caller coach, Stream workbook, CancellationToken ct);
     Task<IList<ImportRunResponse>> ListRunsAsync(CancellationToken ct);
+    Task<ImportPreview> PreviewAsync(Stream workbook, CancellationToken ct);
 }
