@@ -133,6 +133,35 @@ public sealed class DriveSyncService(
             }
         });
 
+    public Task<DriveStatusResponse> GetStatusAsync(Caller coach, CancellationToken ct) =>
+        ServiceCall.RunAsync(log, ServiceName, async () =>
+        {
+            var connection = await drive.FindConnectionAsync(coach.Id, ct);
+            if (connection is null) return new DriveStatusResponse(false, null, null, null, null);
+
+            var file = await ActiveFileAsync(connection, ct);
+            var runs = file is null ? new List<SyncRun>() : await drive.ListSyncRunsAsync(file.Id, ct);
+            var lastSuccess = runs.FirstOrDefault(r => r.Status is SyncStatus.Succeeded or SyncStatus.NoChange);
+            return new DriveStatusResponse(
+                connection.RevokedAt is null, connection.RevokedAt, file?.FileName,
+                lastSuccess?.CompletedAt, runs.Select(Map).FirstOrDefault());
+        });
+
+    public Task<IList<SyncRunResponse>> ListSyncRunsAsync(Caller coach, CancellationToken ct) =>
+        ServiceCall.RunAsync<IList<SyncRunResponse>>(log, ServiceName, async () =>
+        {
+            var connection = await drive.FindConnectionAsync(coach.Id, ct);
+            var file = connection is null ? null : await ActiveFileAsync(connection, ct);
+            if (file is null) return new List<SyncRunResponse>();
+            return (await drive.ListSyncRunsAsync(file.Id, ct)).Select(Map).ToList();
+        });
+
+    private async Task<DriveFile?> ActiveFileAsync(GoogleDriveConnection connection, CancellationToken ct) =>
+        (await drive.ListFilesAsync(connection.Id, ct)).FirstOrDefault(f => f.IsActiveSource);
+
+    private static SyncRunResponse Map(SyncRun r) =>
+        new(r.Id, r.Status, r.TriggerType, r.StartedAt, r.CompletedAt, r.ErrorCode, r.ErrorMessage);
+
     private async Task<ImportOutcome> ImportLatestAsync(
         Caller coach, Guid athleteId, GoogleDriveConnection connection, DriveFile file, SyncRun sync, CancellationToken ct)
     {
