@@ -1,0 +1,61 @@
+# Power Buddy: next steps
+
+Kept up to date as work lands. Items are grouped by what they need.
+
+## A. After PostgreSQL is running
+
+1. Apply migrations: start the API once (migrations run at startup), or run `dotnet ef database update`.
+2. Run the database-backed API tests: `dotnet test PowerBuddy.slnx`. Expect the skipped tests to run. Fix what fails.
+3. Check the import paths against the real database:
+   - a failed import keeps the active program (`ImportServiceTests`);
+   - re-importing unchanged content creates no duplicate version;
+   - the analytics SQL (`AnalyticsRepository`) translates and returns rows.
+4. Check the athlete flows end to end: upload, preview, programs, workout logging, session comparison.
+
+## B. After Google Cloud is set up
+
+1. Create an OAuth client, add the redirect URI `https://<host>/signin-google-drive`, and enable the Drive API.
+2. Set `Google:ClientId` and `Google:ClientSecret` (user-secrets locally, environment variables in Docker).
+3. Connect a real Google account and check: connect, select a workbook, sync, no-change sync, revoked access (revoke in Google, expect 409), and a missing file (expect 404).
+4. Phase 5, webhook: a Drive push-notification receiver (HTTPS endpoint, verified and renewed before the channel expires) and the Drive Changes API. The reconciliation job stays as the fallback.
+5. Optional: SignalR for live athlete-facing sync status.
+
+## C. Docker
+
+1. Start Docker Desktop, then `docker compose up --build`. Stop the local PostgreSQL first if it uses port 5432.
+2. Confirm the image builds and the API answers on `/health`.
+3. Push to GitHub and confirm the CI workflow passes (test and image jobs).
+
+## D. Decisions needed from you
+
+1. **E1RM formula:** the coach's sheet adds `Sets` where the code adds `Reps` (`Analytics/AnalyticsService.cs`). Confirm which is intended.
+2. **Coach review of the workbook:**
+   - RESET labels its blocks WEEK 0, 2 and 3, while `WEEK 1` sits in column A with no block under it.
+   - Reps typed as a range (such as `12-15`) are read back from Excel's date as month-day.
+   - Tempo typed as text (such as `3-2-2001`) is lost to Excel's date conversion and is dropped with a warning.
+3. **Athlete onboarding:** coach-created accounts (current) or email invitations (needs an email service).
+
+## E. Phase 3 and 6 gaps
+
+1. Configurable range mapping. Only sheet names are configurable today.
+2. Preview-then-confirm: uploading the same file again activates it. A stored preview token would make confirmation explicit.
+3. Prescribed-versus-performed trends across sessions. Per-session comparison exists.
+
+## F. Phase 7 (operations)
+
+1. Error monitoring: Serilog writes to the console only. Pick a sink (Seq, Sentry, or Application Insights).
+2. Backup and restore test: run `scripts/backup.sh`, restore into an empty database, and check counts. Back up the Data Protection keys volume with it.
+3. Move the local development database password from `appsettings.Development.json` into user-secrets.
+4. User acceptance testing with the coach and an athlete.
+
+## G. Front end (not started)
+
+1. Angular PWA shell (Phase 1 deliverable).
+2. Program and workout screens, set logging, offline queue (Phases 4 and 6).
+3. Charts with Apache ECharts, dark mode, and responsive layout (Phases 6 and 7).
+
+## H. Scale
+
+1. Multi-athlete support is in progress (one coach, many athletes). See the commit history for what landed.
+2. Multiple API instances: replace the in-process import lock (`ImportService`) with a PostgreSQL advisory lock.
+3. Queue and background work: keep the database-backed queue until several instances need it. Hangfire is the next step if retries and a dashboard become necessary.
