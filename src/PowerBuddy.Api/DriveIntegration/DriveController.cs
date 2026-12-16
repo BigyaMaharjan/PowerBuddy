@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
@@ -7,6 +8,7 @@ using PowerBuddy.Api.Auth;
 
 namespace PowerBuddy.Api.DriveIntegration;
 
+// One coach connects one Google account, then selects a workbook for each athlete.
 [ApiController]
 [Route("api/drive")]
 [Authorize(Policy = Roles.Coach)]
@@ -33,17 +35,17 @@ public sealed class DriveController(IDriveSyncService drive) : ControllerBase
 
     [HttpPost("file")]
     public async Task<IActionResult> SelectFile([FromBody] SelectFileRequest request, CancellationToken ct) =>
-        Ok(await drive.SelectFileAsync(Caller.From(User), request.GoogleFileId, ct));
+        Ok(await drive.SelectFileAsync(Caller.From(User), request.AthleteId, request.GoogleFileId, ct));
 
     [HttpPost("sync")]
-    public async Task<IActionResult> Sync(CancellationToken ct) =>
-        Ok(await drive.SyncAsync(Caller.From(User), ct));
+    public async Task<IActionResult> Sync([Required, FromQuery] Guid athleteId, CancellationToken ct) =>
+        Ok(await drive.SyncAsync(Caller.From(User), athleteId, ct));
 
     [HttpGet("status")]
-    public async Task<IActionResult> Status(CancellationToken ct) =>
-        Ok(await drive.GetStatusAsync(Caller.From(User), ct));
+    public async Task<IActionResult> Status([Required, FromQuery] Guid athleteId, CancellationToken ct) =>
+        Ok(await drive.GetStatusAsync(Caller.From(User), athleteId, ct));
 
     [HttpGet("sync-runs")]
-    public async Task<IActionResult> SyncRuns(CancellationToken ct) =>
-        Ok(await drive.ListSyncRunsAsync(Caller.From(User), ct));
+    public async Task<IActionResult> SyncRuns([Required, FromQuery] Guid athleteId, CancellationToken ct) =>
+        Ok(await drive.ListSyncRunsAsync(Caller.From(User), athleteId, ct));
 }

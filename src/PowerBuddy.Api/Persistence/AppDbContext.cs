@@ -48,7 +48,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
             e.HasKey(x => x.Id);
             // Null for manually uploaded workbooks, which have no Drive connection.
             e.HasOne(x => x.Connection).WithMany().HasForeignKey(x => x.ConnectionId);
-            e.HasIndex(x => new { x.ConnectionId, x.GoogleFileId }).IsUnique();
+            e.HasIndex(x => new { x.ConnectionId, x.GoogleFileId, x.AthleteId }).IsUnique();
+            e.HasIndex(x => new { x.AthleteId, x.IsActiveSource });
             e.Property(x => x.GoogleFileId).HasMaxLength(255);
             e.Property(x => x.FileName).HasMaxLength(500);
             e.Property(x => x.MimeType).HasMaxLength(255);

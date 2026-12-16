@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
 using PowerBuddy.Api.Analytics;
+using PowerBuddy.Api.Athletes;
 using PowerBuddy.Api.Auth;
 using PowerBuddy.Api.Common;
 using PowerBuddy.Api.DriveIntegration;
@@ -65,6 +66,7 @@ builder.Services.AddScoped<IWorkoutService, WorkoutService>();
 builder.Services.AddScoped<IDriveRepository, DriveRepository>();
 builder.Services.AddScoped<IDriveGateway, GoogleDriveGateway>();
 builder.Services.AddScoped<IDriveSyncService, DriveSyncService>();
+builder.Services.AddScoped<IAthleteService, AthleteService>();
 builder.Services.AddHostedService<DriveReconciliationService>();
 builder.Services.AddScoped<IAnalyticsRepository, AnalyticsRepository>();
 builder.Services.AddScoped<IAnalyticsService, AnalyticsService>();
@@ -162,8 +164,9 @@ app.MapControllers();
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 
 // Brings the schema up to date before the first request. Safe to repeat: applied migrations are skipped.
-using (var scope = app.Services.CreateScope())
+if (app.Configuration.GetValue("Database:MigrateOnStartup", true))
 {
+    using var scope = app.Services.CreateScope();
     await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
 }
 

@@ -12,7 +12,7 @@ public static class DriveAuth
     public const string WorkbookMimeType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 }
 
-public sealed record SelectFileRequest([property: Required, StringLength(255, MinimumLength = 1)] string GoogleFileId);
+public sealed record SelectFileRequest(Guid AthleteId, [property: Required, StringLength(255, MinimumLength = 1)] string GoogleFileId);
 
 public sealed record DriveFileResponse(string GoogleFileId, string FileName, DateTimeOffset? LastSyncedAt);
 

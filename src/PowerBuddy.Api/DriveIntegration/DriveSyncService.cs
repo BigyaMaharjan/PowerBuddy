@@ -7,7 +7,7 @@ using PowerBuddy.Api.Persistence;
 
 namespace PowerBuddy.Api.DriveIntegration;
 
-// Connects the coach's Drive account, selects the workbook, and imports it through the same ImportService as uploads.
+// Connects the coach's Drive account, selects one workbook per athlete, and imports it through the same ImportService as uploads.
 public sealed class DriveSyncService(
     IDriveRepository drive, IImportRepository imports, IDriveGateway gateway, IDataProtectionProvider protection,
     ImportService importer, UserManager<AppUser> users, TimeProvider clock, ILogger<DriveSyncService> log) : IDriveSyncService
@@ -45,10 +45,11 @@ public sealed class DriveSyncService(
             await drive.SaveChangesAsync(ct);
         });
 
-    public Task<DriveFileResponse> SelectFileAsync(Caller coach, string googleFileId, CancellationToken ct) =>
+    public Task<DriveFileResponse> SelectFileAsync(Caller coach, Guid athleteId, string googleFileId, CancellationToken ct) =>
         ServiceCall.RunAsync(log, ServiceName, async () =>
         {
             var connection = await RequireConnectionAsync(coach, ct);
+            await RequireAthleteAsync(athleteId);
             DriveFileInfo info;
             try
             {
@@ -67,7 +68,8 @@ public sealed class DriveSyncService(
             if (info.MimeType != DriveAuth.WorkbookMimeType)
                 throw AppException.BadRequest("Only .xlsx workbooks can be selected.");
 
-            var files = await drive.ListFilesAsync(connection.Id, ct);
+            // Only this athlete's selection changes. The coach's other athletes keep their workbooks.
+            var files = (await drive.ListFilesAsync(connection.Id, ct)).Where(f => f.AthleteId == athleteId).ToList();
             foreach (var other in files) other.IsActiveSource = false;
 
             var file = files.FirstOrDefault(f => f.GoogleFileId == googleFileId);
@@ -75,7 +77,7 @@ public sealed class DriveSyncService(
             {
                 file = new DriveFile
                 {
-                    Id = Guid.NewGuid(), ConnectionId = connection.Id, GoogleFileId = googleFileId,
+                    Id = Guid.NewGuid(), ConnectionId = connection.Id, AthleteId = athleteId, GoogleFileId = googleFileId,
                     FileName = info.Name, MimeType = info.MimeType, CreatedAt = clock.GetUtcNow(),
                 };
                 drive.AddFile(file);
@@ -88,15 +90,13 @@ public sealed class DriveSyncService(
             return new DriveFileResponse(file.GoogleFileId, file.FileName, file.LastSyncedAt);
         });
 
-    public Task<ImportOutcome> SyncAsync(Caller coach, CancellationToken ct) =>
+    public Task<ImportOutcome> SyncAsync(Caller coach, Guid athleteId, CancellationToken ct) =>
         ServiceCall.RunAsync(log, ServiceName, async () =>
         {
             var connection = await RequireConnectionAsync(coach, ct);
-            var file = (await drive.ListFilesAsync(connection.Id, ct)).FirstOrDefault(f => f.IsActiveSource)
-                ?? throw AppException.Conflict("Select a workbook before syncing.");
-            // One athlete and one coach in this release, so the athlete is the single member of the Athlete role.
-            var athlete = (await users.GetUsersInRoleAsync(Roles.Athlete)).FirstOrDefault()
-                ?? throw AppException.Conflict("No athlete account exists yet.");
+            var file = await ActiveFileAsync(connection, athleteId, ct)
+                ?? throw AppException.Conflict("Select a workbook for this athlete before syncing.");
+            await RequireAthleteAsync(athleteId);
 
             var sync = new SyncRun
             {
@@ -108,7 +108,7 @@ public sealed class DriveSyncService(
 
             try
             {
-                return await ImportLatestAsync(coach, athlete.Id, connection, file, sync, ct);
+                return await ImportLatestAsync(coach, athleteId, connection, file, sync, ct);
             }
             catch (DriveAccessRevokedException ex)
             {
@@ -133,13 +133,13 @@ public sealed class DriveSyncService(
             }
         });
 
-    public Task<DriveStatusResponse> GetStatusAsync(Caller coach, CancellationToken ct) =>
+    public Task<DriveStatusResponse> GetStatusAsync(Caller coach, Guid athleteId, CancellationToken ct) =>
         ServiceCall.RunAsync(log, ServiceName, async () =>
         {
             var connection = await drive.FindConnectionAsync(coach.Id, ct);
             if (connection is null) return new DriveStatusResponse(false, null, null, null, null);
 
-            var file = await ActiveFileAsync(connection, ct);
+            var file = await ActiveFileAsync(connection, athleteId, ct);
             var runs = file is null ? new List<SyncRun>() : await drive.ListSyncRunsAsync(file.Id, ct);
             var lastSuccess = runs.FirstOrDefault(r => r.Status is SyncStatus.Succeeded or SyncStatus.NoChange);
             return new DriveStatusResponse(
@@ -147,17 +147,17 @@ public sealed class DriveSyncService(
                 lastSuccess?.CompletedAt, runs.Select(Map).FirstOrDefault());
         });
 
-    public Task<IList<SyncRunResponse>> ListSyncRunsAsync(Caller coach, CancellationToken ct) =>
+    public Task<IList<SyncRunResponse>> ListSyncRunsAsync(Caller coach, Guid athleteId, CancellationToken ct) =>
         ServiceCall.RunAsync<IList<SyncRunResponse>>(log, ServiceName, async () =>
         {
             var connection = await drive.FindConnectionAsync(coach.Id, ct);
-            var file = connection is null ? null : await ActiveFileAsync(connection, ct);
+            var file = connection is null ? null : await ActiveFileAsync(connection, athleteId, ct);
             if (file is null) return new List<SyncRunResponse>();
             return (await drive.ListSyncRunsAsync(file.Id, ct)).Select(Map).ToList();
         });
 
-    private async Task<DriveFile?> ActiveFileAsync(GoogleDriveConnection connection, CancellationToken ct) =>
-        (await drive.ListFilesAsync(connection.Id, ct)).FirstOrDefault(f => f.IsActiveSource);
+    private async Task<DriveFile?> ActiveFileAsync(GoogleDriveConnection connection, Guid athleteId, CancellationToken ct) =>
+        (await drive.ListFilesAsync(connection.Id, ct)).FirstOrDefault(f => f.AthleteId == athleteId && f.IsActiveSource);
 
     private static SyncRunResponse Map(SyncRun r) =>
         new(r.Id, r.Status, r.TriggerType, r.StartedAt, r.CompletedAt, r.ErrorCode, r.ErrorMessage);
@@ -202,6 +202,13 @@ public sealed class DriveSyncService(
             ?? throw AppException.Conflict("Connect Google Drive first.");
         if (connection.RevokedAt is not null) throw RevokedError();
         return connection;
+    }
+
+    private async Task RequireAthleteAsync(Guid athleteId)
+    {
+        var athlete = await users.FindByIdAsync(athleteId.ToString());
+        if (athlete is null || !await users.IsInRoleAsync(athlete, Roles.Athlete))
+            throw AppException.BadRequest("No athlete account with that id.");
     }
 
     private async Task MarkRevokedAsync(GoogleDriveConnection connection, CancellationToken ct)

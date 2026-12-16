@@ -59,15 +59,15 @@ public sealed class ApiTests(ApiFixture fixture)
         var factory = fixture.Factory!;
 
         await fixture.CreateUserAsync(Roles.Coach, CoachEmail);
-        await fixture.CreateUserAsync(Roles.Athlete, AthleteEmail);
+        var athleteId = await fixture.CreateUserAsync(Roles.Athlete, AthleteEmail);
         var coach = await LoginAsync(CoachEmail);
         var athlete = await LoginAsync(AthleteEmail);
 
         // Only the coach may upload.
-        var forbidden = await athlete.PostAsync("/api/imports/upload", Upload(ApiFixture.Workbook(80)));
+        var forbidden = await athlete.PostAsync($"/api/imports/upload?athleteId={athleteId}", Upload(ApiFixture.Workbook(80)));
         Assert.Equal(HttpStatusCode.Forbidden, forbidden.StatusCode);
 
-        var first = await coach.PostAsync("/api/imports/upload", Upload(ApiFixture.Workbook(80)));
+        var first = await coach.PostAsync($"/api/imports/upload?athleteId={athleteId}", Upload(ApiFixture.Workbook(80)));
         Assert.Equal(HttpStatusCode.OK, first.StatusCode);
         var firstOutcome = await first.Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal("Succeeded", firstOutcome.GetProperty("status").GetString());
@@ -87,7 +87,7 @@ public sealed class ApiTests(ApiFixture fixture)
         Assert.Equal(2, day.GetProperty("exercises")[0].GetProperty("sets").GetArrayLength());
 
         // Uploading identical content does not create a new version.
-        var unchanged = await coach.PostAsync("/api/imports/upload", Upload(ApiFixture.Workbook(80)));
+        var unchanged = await coach.PostAsync($"/api/imports/upload?athleteId={athleteId}", Upload(ApiFixture.Workbook(80)));
         var unchangedOutcome = await unchanged.Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal("NoChange", unchangedOutcome.GetProperty("status").GetString());
 
@@ -117,7 +117,7 @@ public sealed class ApiTests(ApiFixture fixture)
         Assert.Single(detail.GetProperty("exercises")[0].GetProperty("sets").EnumerateArray());
 
         // A changed workbook creates a new version. The session keeps the version it was started against.
-        var changed = await coach.PostAsync("/api/imports/upload", Upload(ApiFixture.Workbook(85)));
+        var changed = await coach.PostAsync($"/api/imports/upload?athleteId={athleteId}", Upload(ApiFixture.Workbook(85)));
         Assert.Equal("Succeeded", (await changed.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("status").GetString());
         var afterImport = await athlete.GetFromJsonAsync<JsonElement>($"/api/workout-sessions/{sessionId}");
         Assert.Equal(pinnedVersion, afterImport.GetProperty("session").GetProperty("programVersionId").GetGuid());
@@ -145,18 +145,40 @@ public sealed class ApiTests(ApiFixture fixture)
     {
         Skip.IfNot(fixture.Available, fixture.UnavailableReason);
         await fixture.CreateUserAsync(Roles.Coach, "drive-coach@test.local");
+        var athleteId = await fixture.CreateUserAsync(Roles.Athlete, "drive-athlete@test.local");
         var coach = await LoginAsync("drive-coach@test.local");
 
-        var sync = await coach.PostAsync("/api/drive/sync", null);
+        var sync = await coach.PostAsync($"/api/drive/sync?athleteId={athleteId}", null);
         Assert.Equal(HttpStatusCode.Conflict, sync.StatusCode);
 
         var callback = await coach.GetAsync("/api/drive/connected");
         Assert.Equal(HttpStatusCode.BadRequest, callback.StatusCode);
 
-        var status = await coach.GetFromJsonAsync<JsonElement>("/api/drive/status");
+        var status = await coach.GetFromJsonAsync<JsonElement>($"/api/drive/status?athleteId={athleteId}");
         Assert.False(status.GetProperty("connected").GetBoolean());
-        var runs = await coach.GetFromJsonAsync<JsonElement[]>("/api/drive/sync-runs");
+        var runs = await coach.GetFromJsonAsync<JsonElement[]>($"/api/drive/sync-runs?athleteId={athleteId}");
         Assert.Empty(runs!);
+    }
+
+    // One coach, many athletes: the coach creates accounts, and each athlete sees only their own.
+    [SkippableFact]
+    public async Task Coach_creates_athletes_who_can_only_see_their_own_data()
+    {
+        Skip.IfNot(fixture.Available, fixture.UnavailableReason);
+        await fixture.CreateUserAsync(Roles.Coach, "many-coach@test.local");
+        var coach = await LoginAsync("many-coach@test.local");
+
+        var created = await coach.PostAsJsonAsync("/api/athletes",
+            new { email = "many-athlete@test.local", displayName = "Many Athlete", password = ApiFixture.Password });
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        var athlete = await created.Content.ReadFromJsonAsync<JsonElement>();
+
+        var listed = await coach.GetFromJsonAsync<JsonElement[]>("/api/athletes");
+        Assert.Contains(listed!, a => a.GetProperty("id").GetGuid() == athlete.GetProperty("id").GetGuid());
+
+        var athleteClient = await LoginAsync("many-athlete@test.local");
+        var forbidden = await athleteClient.GetAsync("/api/athletes");
+        Assert.Equal(HttpStatusCode.Forbidden, forbidden.StatusCode);
     }
 
     [SkippableFact]

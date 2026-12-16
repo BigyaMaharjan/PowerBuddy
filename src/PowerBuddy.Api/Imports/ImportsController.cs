@@ -12,13 +12,13 @@ public sealed class ImportsController(IWorkbookUploadService uploads) : Controll
 {
     [HttpPost("upload")]
     [RequestSizeLimit(ImportService.MaxWorkbookBytes + 1024 * 1024)]
-    public async Task<IActionResult> Upload([Required] IFormFile file, CancellationToken ct)
+    public async Task<IActionResult> Upload([Required] IFormFile file, [FromQuery] Guid athleteId, CancellationToken ct)
     {
         if (!file.FileName.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase))
             return Problem("Only .xlsx workbooks are accepted.", statusCode: StatusCodes.Status400BadRequest);
 
         await using var stream = file.OpenReadStream();
-        return Ok(await uploads.UploadAsync(Caller.From(User), stream, ct));
+        return Ok(await uploads.UploadAsync(Caller.From(User), athleteId, stream, ct));
     }
 
     // Shows what an upload would do, without activating anything. Upload the same file to activate it.

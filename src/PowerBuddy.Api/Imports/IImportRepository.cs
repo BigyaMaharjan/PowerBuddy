@@ -4,8 +4,8 @@ namespace PowerBuddy.Api.Imports;
 
 public interface IImportRepository
 {
-    // The placeholder source for hand-uploaded workbooks, created on first use.
-    Task<DriveFile> GetOrAddManualSourceAsync(DateTimeOffset now, CancellationToken ct);
+    // The placeholder source for an athlete's hand-uploaded workbooks, created on first use.
+    Task<DriveFile> GetOrAddManualSourceAsync(Guid athleteId, DateTimeOffset now, CancellationToken ct);
     void AddSyncRun(SyncRun run);
     Task<SyncRun?> FindSyncRunAsync(Guid id, CancellationToken ct);
     Task<IList<ImportRunResponse>> ListRecentRunsAsync(CancellationToken ct);
