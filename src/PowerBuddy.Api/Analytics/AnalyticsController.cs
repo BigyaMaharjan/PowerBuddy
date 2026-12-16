@@ -15,6 +15,10 @@ public sealed class AnalyticsController(IAnalyticsService analytics) : Controlle
     public async Task<IActionResult> WeeklyVolume([FromQuery] Guid? athleteId, CancellationToken ct) =>
         Ok(await analytics.WeeklyVolumeAsync(Caller.From(User), athleteId, ct));
 
+    [HttpGet("block-volume")]
+    public async Task<IActionResult> BlockVolume([FromQuery] Guid? athleteId, CancellationToken ct) =>
+        Ok(await analytics.BlockVolumeAsync(Caller.From(User), athleteId, ct));
+
     [HttpGet("exercise-history")]
     public async Task<IActionResult> ExerciseHistory([FromQuery, Required] string exercise, [FromQuery] Guid? athleteId, CancellationToken ct) =>
         Ok(await analytics.ExerciseHistoryAsync(Caller.From(User), exercise, athleteId, ct));
@@ -22,4 +26,12 @@ public sealed class AnalyticsController(IAnalyticsService analytics) : Controlle
     [HttpGet("personal-records")]
     public async Task<IActionResult> PersonalRecords([FromQuery] Guid? athleteId, CancellationToken ct) =>
         Ok(await analytics.PersonalRecordsAsync(Caller.From(User), athleteId, ct));
+
+    [HttpGet("estimated-1rm")]
+    public async Task<IActionResult> OneRepMaxEstimates([FromQuery, Required] string exercise, [FromQuery] Guid? athleteId, CancellationToken ct) =>
+        Ok(await analytics.OneRepMaxEstimatesAsync(Caller.From(User), exercise, athleteId, ct));
+
+    [HttpGet("sessions/{sessionId:guid}/comparison")]
+    public async Task<IActionResult> SessionComparison(Guid sessionId, CancellationToken ct) =>
+        Ok(await analytics.SessionComparisonAsync(Caller.From(User), sessionId, ct));
 }

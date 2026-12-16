@@ -9,16 +9,17 @@ namespace PowerBuddy.Api.Tests;
 // Pure logic over a stub repository, so these run without PostgreSQL.
 public class AnalyticsServiceTests
 {
-    private sealed class StubRepository(List<MeasuredSet> sets) : IAnalyticsRepository
+    private sealed class StubRepository(List<MeasuredSet> sets, SessionData? session = null) : IAnalyticsRepository
     {
         public Task<List<MeasuredSet>> ListMeasuredSetsAsync(Guid athleteId, CancellationToken ct) => Task.FromResult(sets);
+        public Task<SessionData?> LoadSessionAsync(Guid sessionId, CancellationToken ct) => Task.FromResult(session);
     }
 
     private static readonly Guid Athlete = Guid.NewGuid();
     private static readonly Caller AthleteCaller = new(Athlete, false);
 
-    private static MeasuredSet Set(string exercise, DateOnly date, int reps, decimal kg, int setNumber = 1) =>
-        new(Guid.NewGuid(), date, exercise, setNumber, reps, kg, null, null);
+    private static MeasuredSet Set(string exercise, DateOnly date, int reps, decimal kg, int setNumber = 1, string program = "BUILD") =>
+        new(Guid.NewGuid(), date, exercise, setNumber, reps, kg, null, null, program);
 
     private static AnalyticsService Service(params MeasuredSet[] sets) =>
         new(new StubRepository(sets.ToList()), NullLogger<AnalyticsService>.Instance);
@@ -36,6 +37,21 @@ public class AnalyticsServiceTests
         Assert.Collection(weeks,
             w => { Assert.Equal(new DateOnly(2026, 12, 14), w.WeekStart); Assert.Equal(2, w.Sets); Assert.Equal(1050m, w.VolumeKg); },
             w => { Assert.Equal(new DateOnly(2026, 12, 21), w.WeekStart); Assert.Equal(1, w.Sets); Assert.Equal(240m, w.VolumeKg); });
+    }
+
+    [Fact]
+    public async Task Block_volume_groups_by_training_sheet()
+    {
+        var service = Service(
+            Set("Squat", new DateOnly(2026, 12, 1), 5, 100m, program: "RESET"),
+            Set("Squat", new DateOnly(2026, 12, 2), 5, 100m, program: "BUILD"),
+            Set("Bench", new DateOnly(2026, 12, 3), 10, 50m, program: "RESET"));
+
+        var blocks = await service.BlockVolumeAsync(AthleteCaller, null, default);
+
+        Assert.Collection(blocks,
+            b => { Assert.Equal("BUILD", b.ProgramName); Assert.Equal(500m, b.VolumeKg); },
+            b => { Assert.Equal("RESET", b.ProgramName); Assert.Equal(2, b.Sets); Assert.Equal(1000m, b.VolumeKg); });
     }
 
     [Fact]
@@ -67,6 +83,15 @@ public class AnalyticsServiceTests
     }
 
     [Fact]
+    public void Estimate_follows_the_coach_sheet_formula_and_only_for_rpe()
+    {
+        // n = 5 reps + (10 - RPE 8) = 7. 100 / (1.0278 - 0.0278 x 7) = 120.02, rounded up to 2.5 kg.
+        Assert.Equal(122.5m, AnalyticsService.EstimateOneRepMax(100m, 5, 8m, "RPE"));
+        Assert.Null(AnalyticsService.EstimateOneRepMax(100m, 5, 8m, "RIR"));
+        Assert.Null(AnalyticsService.EstimateOneRepMax(100m, 5, null, "RPE"));
+    }
+
+    [Fact]
     public async Task An_athlete_cannot_read_another_athletes_numbers()
     {
         var service = Service();
@@ -75,5 +100,29 @@ public class AnalyticsServiceTests
         var ex = await Assert.ThrowsAsync<AppException>(() => service.WeeklyVolumeAsync(other, Athlete, default));
 
         Assert.Equal(404, ex.StatusCode);
+    }
+
+    [Fact]
+    public async Task Comparison_shows_unlogged_prescribed_sets_and_unprescribed_logged_sets()
+    {
+        var exerciseId = Guid.NewGuid();
+        var session = new SessionData(
+            Athlete,
+            Performed: [
+                new PerformedRow(exerciseId, "Squat", 1, 5, 100m, 8m, "RPE", true),
+                new PerformedRow(null, "Bonus", 1, 12, 20m, null, null, true),
+            ],
+            Prescribed: [
+                new PrescribedRow(exerciseId, "Squat", 1, 5, 5, 100m, 8m, "RPE"),
+                new PrescribedRow(exerciseId, "Squat", 2, 5, 5, 100m, 8m, "RPE"),
+            ]);
+        var service = new AnalyticsService(new StubRepository([], session), NullLogger<AnalyticsService>.Instance);
+
+        var rows = await service.SessionComparisonAsync(AthleteCaller, Guid.NewGuid(), default);
+
+        Assert.Collection(rows,
+            r => { Assert.Equal("Squat", r.ExerciseName); Assert.NotNull(r.Performed); Assert.True(r.Performed!.Completed); },
+            r => { Assert.Equal(2, r.SetNumber); Assert.NotNull(r.Prescribed); Assert.Null(r.Performed); },
+            r => { Assert.Equal("Bonus", r.ExerciseName); Assert.Null(r.Prescribed); Assert.NotNull(r.Performed); });
     }
 }
