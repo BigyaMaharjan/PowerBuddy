@@ -82,7 +82,7 @@ public class ImportServiceTests
         await db.SaveChangesAsync();
 
         var request = new ImportRequest(run.Id, file.Id, AthleteId: Guid.NewGuid(), CoachId: Guid.NewGuid());
-        return (request, new ImportService(db, TimeProvider.System, NullLogger<ImportService>.Instance), db);
+        return (request, new ImportService(db, new WorkbookImport.MappingProfile(), TimeProvider.System, NullLogger<ImportService>.Instance), db);
     }
 
     [SkippableFact]

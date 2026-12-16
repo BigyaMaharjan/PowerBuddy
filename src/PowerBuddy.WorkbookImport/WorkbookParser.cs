@@ -159,8 +159,8 @@ public static partial class WorkbookParser
             if (movement.Length > 0)
             {
                 current = new ExerciseBuilder(movement, builders.Count + 1,
-                    Optional(Text(ws, r, band.GetValueOrDefault("Tempo"))),
-                    Optional(Text(ws, r, band.GetValueOrDefault("Rest"))),
+                    ReadTextColumn(ws, r, band, "Tempo", issues),
+                    ReadTextColumn(ws, r, band, "Rest", issues),
                     Addr(ws, r, movementCol));
                 builders.Add(current);
             }
@@ -299,6 +299,20 @@ public static partial class WorkbookParser
         WeekdayNames.Contains(text.Trim().ToUpperInvariant());
 
     private static string? Optional(string text) => text.Length == 0 ? null : text;
+
+    // Excel turns text such as 3-2-2001 into a date and keeps no text, so the value is dropped and the coach is told.
+    private static string? ReadTextColumn(IXLWorksheet ws, int row, Dictionary<string, int> band, string label, List<ImportIssue> issues)
+    {
+        var col = band.GetValueOrDefault(label);
+        if (col == 0) return null;
+        if (ws.Cell(row, col).Value.IsDateTime)
+        {
+            issues.Add(new ImportIssue(IssueSeverity.Warning, ws.Name, Addr(ws, row, col),
+                $"{label} was stored as a date, so its text is lost. Re-enter it as text."));
+            return null;
+        }
+        return Optional(Text(ws, row, col));
+    }
 
     private static string Text(IXLWorksheet ws, int row, int col) =>
         col == 0 ? string.Empty : ws.Cell(row, col).GetString().Trim();

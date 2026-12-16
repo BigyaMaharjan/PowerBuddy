@@ -146,6 +146,67 @@ public class WorkbookParserTests
     }
 
     [Fact]
+    public void Tempo_typed_as_a_date_is_dropped_with_a_warning()
+    {
+        using var s = Build(wb =>
+        {
+            var ws = wb.AddWorksheet("RESET");
+            ws.Cell(1, 1).Value = "WEEK 1";
+            ws.Cell(6, 1).Value = "SUNDAY";
+            Header(ws, 7, 1);
+            ws.Cell(8, 1).Value = "Tempo Squat";
+            ws.Cell(8, 2).Value = 125;
+            ws.Cell(8, 5).Value = 2;
+            ws.Cell(8, 6).Value = 5;
+            ws.Cell(8, 7).Value = new DateTime(2001, 2, 3); // typed "3-2-2001"; Excel keeps only the date
+        });
+
+        var program = WorkbookParser.Parse(s, new MappingProfile()).Programs.Single();
+        var exercise = program.Weeks.Single().Days.Single().Exercises.Single();
+
+        Assert.Null(exercise.Tempo);
+        Assert.False(program.HasErrors);
+        Assert.Contains(program.Issues, i => i.Message.Contains("Tempo was stored as a date"));
+    }
+
+    // The coach's real template. Expected values were checked against the raw cells, not only against the parser's output.
+    [Fact]
+    public void Coach_workbook_parses_to_the_expected_structure()
+    {
+        using var fs = File.OpenRead(RealWorkbookPath());
+
+        var result = WorkbookParser.Parse(fs, new MappingProfile());
+
+        Assert.False(result.HasErrors);
+        var build = result.Programs.Single(p => p.SheetName == "BUILD");
+        var reset = result.Programs.Single(p => p.SheetName == "RESET");
+        Assert.Equal(4, build.Weeks.Count);
+        Assert.Equal(3, reset.Weeks.Count);
+        Assert.All(build.Weeks, w => Assert.Equal(5, w.Days.Count));
+
+        // Week 1, Sunday: "High Bar Squat" is 2 + 1 + 1 rows of 4 reps in the sheet, so 4 sets.
+        var sunday = build.Weeks[0].Days[0];
+        Assert.Equal(["High Bar Squat", "3 sec bench", "Single leg leg press", "underhand lat Pull down", "Leg Extension", "Triceps Press Down"],
+            sunday.Exercises.Select(e => e.Name));
+        Assert.Equal(4, sunday.Exercises[0].Sets.Count);
+        Assert.Equal((4, 4), (sunday.Exercises[0].Sets[0].RepsMin, sunday.Exercises[0].Sets[0].RepsMax));
+
+        // RESET's "3-2-2001" tempo is lost to Excel's date conversion. It is documented, not guessed.
+        var tempoSquat = reset.Weeks[0].Days[0].Exercises[0];
+        Assert.Equal("Tempo Squat", tempoSquat.Name);
+        Assert.Null(tempoSquat.Tempo);
+        Assert.Contains(reset.Issues, i => i.Message.Contains("Tempo was stored as a date"));
+    }
+
+    private static string RealWorkbookPath()
+    {
+        // Walks up from the test output folder to the coach's workbook at the repository root.
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "Bigya-SBD.xlsx"))) dir = dir.Parent;
+        return Path.Combine(dir?.FullName ?? throw new FileNotFoundException("Bigya-SBD.xlsx not found above the test folder."), "Bigya-SBD.xlsx");
+    }
+
+    [Fact]
     public void Missing_training_sheet_is_reported()
     {
         using var s = Build(wb => wb.AddWorksheet("BUILD"));
