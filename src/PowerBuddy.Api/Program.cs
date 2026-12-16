@@ -101,8 +101,10 @@ builder.Services.AddIdentityCore<AppUser>(o =>
     .AddSignInManager();
 
 // Google Drive consent for the coach. Client id and secret come from user-secrets or environment, never source.
+// Registered only when a client id is set: an empty one makes every request fail option validation, not just Drive calls.
 var authentication = builder.Services.AddAuthentication(IdentityConstants.ApplicationScheme);
 authentication.AddIdentityCookies();
+if (!string.IsNullOrEmpty(builder.Configuration["Google:ClientId"]))
 authentication.AddGoogle(DriveAuth.Scheme, o =>
     {
         o.ClientId = builder.Configuration["Google:ClientId"] ?? "";

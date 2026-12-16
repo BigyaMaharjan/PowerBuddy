@@ -1,4 +1,4 @@
-# Local development stack. Production credentials come from environment secrets, never this file.
+# Local development stack. Secrets come from a git-ignored .env file (see .env.example), never from this file.
 services:
   postgres:
     image: postgres:16
@@ -11,15 +11,22 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
 
-  # The API image, built from the Dockerfile. Local runs use plain http, so HTTPS redirection is off.
-  # Set Google:ClientId and Google:ClientSecret as environment variables (Google__ClientId, Google__ClientSecret) to connect Drive.
+  # The API image, built from the Dockerfile. This local stack runs as Development, so the seed accounts are created
+  # from .env and Swagger is on. Plain http, so HTTPS redirection is off.
   api:
     build: .
     depends_on:
       - postgres
     environment:
+      ASPNETCORE_ENVIRONMENT: Development
       ConnectionStrings__Default: Host=postgres;Port=5432;Database=powerbuddy;Username=powerbuddy;Password=powerbuddy_dev
       Security__RequireHttps: "false"
+      Google__ClientId: ${GOOGLE_CLIENT_ID:-}
+      Google__ClientSecret: ${GOOGLE_CLIENT_SECRET:-}
+      Seed__Coach__Email: ${SEED_COACH_EMAIL:-}
+      Seed__Coach__Password: ${SEED_COACH_PASSWORD:-}
+      Seed__Athlete__Email: ${SEED_ATHLETE_EMAIL:-}
+      Seed__Athlete__Password: ${SEED_ATHLETE_PASSWORD:-}
     ports:
       - "8080:8080"
     volumes:

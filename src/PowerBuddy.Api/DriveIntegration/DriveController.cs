@@ -16,8 +16,12 @@ public sealed class DriveController(IDriveSyncService drive) : ControllerBase
 {
     // Starts Google consent. Google returns to DriveAuth.CallbackPath, which then redirects to Connected.
     [HttpGet("connect")]
-    public IActionResult Connect() =>
-        Challenge(new AuthenticationProperties { RedirectUri = "/api/drive/connected" }, DriveAuth.Scheme);
+    public IActionResult Connect([FromServices] IConfiguration config)
+    {
+        if (string.IsNullOrEmpty(config["Google:ClientId"]))
+            return Problem("Google Drive is not configured on this server.", statusCode: StatusCodes.Status503ServiceUnavailable);
+        return Challenge(new AuthenticationProperties { RedirectUri = "/api/drive/connected" }, DriveAuth.Scheme);
+    }
 
     // Reads the Google result from the temporary external cookie, stores the encrypted token, and clears the cookie.
     [HttpGet("connected")]
