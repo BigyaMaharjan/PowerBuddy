@@ -35,6 +35,13 @@ builder.Services.AddControllersWithViews(o =>
 builder.Services.AddAntiforgery(o => o.HeaderName = "X-CSRF-TOKEN");
 builder.Services.AddSingleton(TimeProvider.System);
 // Layers: controllers (HTTP) -> services (rules, logging) -> repositories (EF queries).
+// Which worksheets are training blocks comes from config (Import:TrainingSheetNames), not from code.
+// Bound as an array, not into MappingProfile: binding into its default list would append to BUILD and RESET instead of replacing them.
+var trainingSheets = builder.Configuration.GetSection("Import:TrainingSheetNames").Get<string[]>();
+builder.Services.AddSingleton(new PowerBuddy.WorkbookImport.MappingProfile
+{
+    TrainingSheetNames = trainingSheets ?? ["BUILD", "RESET"],
+});
 builder.Services.AddScoped<ImportService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IImportRepository, ImportRepository>();

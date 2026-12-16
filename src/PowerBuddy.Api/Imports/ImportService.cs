@@ -17,7 +17,7 @@ public sealed record ImportRequest(
 public sealed record ImportOutcome(string Status, int VersionsActivated, int Errors, int Warnings);
 
 // Turns a validated workbook into immutable program versions. A failed import never touches the active version.
-public sealed class ImportService(AppDbContext db, TimeProvider clock, ILogger<ImportService> log)
+public sealed class ImportService(AppDbContext db, WB.MappingProfile mapping, TimeProvider clock, ILogger<ImportService> log)
 {
     public const long MaxWorkbookBytes = 20 * 1024 * 1024;
     public const string ParserVersion = "1.0";
@@ -37,7 +37,7 @@ public sealed class ImportService(AppDbContext db, TimeProvider clock, ILogger<I
             var hash = Hash(buffer);
 
             buffer.Position = 0;
-            var parsed = WB.WorkbookParser.Parse(buffer, new WB.MappingProfile());
+            var parsed = WB.WorkbookParser.Parse(buffer, mapping);
             var unchanged = await db.DriveFiles.AnyAsync(f => f.Checksum == hash, ct);
 
             var sheets = parsed.Programs.Select(p => new PreviewSheet(
@@ -87,7 +87,7 @@ public sealed class ImportService(AppDbContext db, TimeProvider clock, ILogger<I
         }
 
         buffer.Position = 0;
-        var parsed = WB.WorkbookParser.Parse(buffer, new WB.MappingProfile());
+        var parsed = WB.WorkbookParser.Parse(buffer, mapping);
         var warnings = ToWarnings(parsed);
         var errorCount = warnings.Count(w => w.Severity == ImportIssueSeverity.Error);
         var warningCount = warnings.Count(w => w.Severity == ImportIssueSeverity.Warning);
