@@ -152,6 +152,11 @@ public sealed class ApiTests(ApiFixture fixture)
 
         var callback = await coach.GetAsync("/api/drive/connected");
         Assert.Equal(HttpStatusCode.BadRequest, callback.StatusCode);
+
+        var status = await coach.GetFromJsonAsync<JsonElement>("/api/drive/status");
+        Assert.False(status.GetProperty("connected").GetBoolean());
+        var runs = await coach.GetFromJsonAsync<JsonElement[]>("/api/drive/sync-runs");
+        Assert.Empty(runs!);
     }
 
     private async Task<HttpClient> WithCsrfAsync(HttpClient client)

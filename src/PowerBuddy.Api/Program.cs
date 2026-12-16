@@ -45,6 +45,7 @@ builder.Services.AddScoped<IWorkoutService, WorkoutService>();
 builder.Services.AddScoped<IDriveRepository, DriveRepository>();
 builder.Services.AddScoped<IDriveGateway, GoogleDriveGateway>();
 builder.Services.AddScoped<IDriveSyncService, DriveSyncService>();
+builder.Services.AddHostedService<DriveReconciliationService>();
 
 // Swagger UI is for development only. Sign in with the cookie, then put a token from GET /api/auth/csrf in "csrf" (Authorize).
 builder.Services.AddSwaggerGen(o =>

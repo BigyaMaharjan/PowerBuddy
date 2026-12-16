@@ -15,6 +15,15 @@ public sealed class DriveRepository(AppDbContext db) : IDriveRepository
     public Task<List<DriveFile>> ListFilesAsync(Guid connectionId, CancellationToken ct) =>
         db.DriveFiles.Where(f => f.ConnectionId == connectionId).ToListAsync(ct);
 
+    public Task<List<SyncRun>> ListSyncRunsAsync(Guid driveFileId, CancellationToken ct) =>
+        db.SyncRuns.AsNoTracking().Where(s => s.DriveFileId == driveFileId)
+            .OrderByDescending(s => s.StartedAt)
+            .Take(50)
+            .ToListAsync(ct);
+
+    public Task<List<Guid>> ListActiveUserIdsAsync(CancellationToken ct) =>
+        db.GoogleDriveConnections.Where(c => c.RevokedAt == null).Select(c => c.UserId).ToListAsync(ct);
+
     public void AddFile(DriveFile file) => db.DriveFiles.Add(file);
 
     public Task SaveChangesAsync(CancellationToken ct) => db.SaveChangesAsync(ct);

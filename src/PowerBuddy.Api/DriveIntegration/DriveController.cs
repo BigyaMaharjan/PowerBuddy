@@ -38,4 +38,12 @@ public sealed class DriveController(IDriveSyncService drive) : ControllerBase
     [HttpPost("sync")]
     public async Task<IActionResult> Sync(CancellationToken ct) =>
         Ok(await drive.SyncAsync(Caller.From(User), ct));
+
+    [HttpGet("status")]
+    public async Task<IActionResult> Status(CancellationToken ct) =>
+        Ok(await drive.GetStatusAsync(Caller.From(User), ct));
+
+    [HttpGet("sync-runs")]
+    public async Task<IActionResult> SyncRuns(CancellationToken ct) =>
+        Ok(await drive.ListSyncRunsAsync(Caller.From(User), ct));
 }

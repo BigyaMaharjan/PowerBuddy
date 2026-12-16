@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using PowerBuddy.Api.Persistence;
 
 namespace PowerBuddy.Api.DriveIntegration;
 
@@ -14,3 +15,11 @@ public static class DriveAuth
 public sealed record SelectFileRequest([property: Required, StringLength(255, MinimumLength = 1)] string GoogleFileId);
 
 public sealed record DriveFileResponse(string GoogleFileId, string FileName, DateTimeOffset? LastSyncedAt);
+
+public sealed record SyncRunResponse(
+    Guid Id, SyncStatus Status, SyncTrigger TriggerType, DateTimeOffset? StartedAt, DateTimeOffset? CompletedAt,
+    string? ErrorCode, string? ErrorMessage);
+
+public sealed record DriveStatusResponse(
+    bool Connected, DateTimeOffset? RevokedAt, string? SelectedFileName, DateTimeOffset? LastSuccessfulSyncAt,
+    SyncRunResponse? LastAttempt);
