@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -34,6 +36,16 @@ builder.Services.AddControllersWithViews(o =>
     .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));
 builder.Services.AddAntiforgery(o => o.HeaderName = "X-CSRF-TOKEN");
 builder.Services.AddSingleton(TimeProvider.System);
+// Refresh tokens are encrypted with these keys. Keep them on a persistent volume, or a rebuilt container cannot read them.
+builder.Services.AddDataProtection().PersistKeysToFileSystem(new DirectoryInfo(builder.Configuration["DataProtection:KeysPath"] ?? "keys"));
+// Behind a TLS-terminating proxy the app receives plain http; the proxy's forwarded scheme decides redirects and cookies.
+// shortcut: trusts X-Forwarded-Proto from any source, so the app must not be reachable except through the proxy; restrict KnownProxies when the proxy address is fixed.
+builder.Services.Configure<ForwardedHeadersOptions>(o =>
+{
+    o.ForwardedHeaders = ForwardedHeaders.XForwardedProto;
+    o.KnownIPNetworks.Clear();
+    o.KnownProxies.Clear();
+});
 // Layers: controllers (HTTP) -> services (rules, logging) -> repositories (EF queries).
 // Which worksheets are training blocks comes from config (Import:TrainingSheetNames), not from code.
 // Bound as an array, not into MappingProfile: binding into its default list would append to BUILD and RESET instead of replacing them.
@@ -126,6 +138,7 @@ builder.Services.AddHostedService<DevSeeder>();
 
 var app = builder.Build();
 
+app.UseForwardedHeaders();
 app.UseSerilogRequestLogging();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
@@ -136,11 +149,23 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
+if (!app.Environment.IsDevelopment() && app.Configuration.GetValue("Security:RequireHttps", true))
+{
+    app.UseHsts();
+    app.UseHttpsRedirection();
+}
+
 app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
+
+// Brings the schema up to date before the first request. Safe to repeat: applied migrations are skipped.
+using (var scope = app.Services.CreateScope())
+{
+    await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
+}
 
 app.Run();
 
