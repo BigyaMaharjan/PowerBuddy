@@ -206,7 +206,7 @@ public sealed class ImportService(AppDbContext db, WB.MappingProfile mapping, Ti
             Warnings = warnings,
         };
 
-    private static async Task CopyLimitedAsync(Stream source, Stream destination, long limit, CancellationToken ct)
+    internal static async Task CopyLimitedAsync(Stream source, Stream destination, long limit, CancellationToken ct)
     {
         var buffer = new byte[81920];
         long total = 0;

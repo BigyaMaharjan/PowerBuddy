@@ -64,6 +64,7 @@ builder.Services.AddSingleton(new PowerBuddy.WorkbookImport.MappingProfile
 builder.Services.AddScoped<ImportService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IImportRepository, ImportRepository>();
+builder.Services.AddMemoryCache();
 builder.Services.AddScoped<IWorkbookUploadService, WorkbookUploadService>();
 builder.Services.AddScoped<IProgramRepository, ProgramRepository>();
 builder.Services.AddScoped<IProgramService, ProgramService>();

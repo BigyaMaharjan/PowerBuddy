@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.AspNetCore.Identity;
 using PowerBuddy.Api.Auth;
 using PowerBuddy.Api.Common;
@@ -6,10 +7,15 @@ using PowerBuddy.Api.Persistence;
 namespace PowerBuddy.Api.Imports;
 
 public sealed class WorkbookUploadService(
-    IImportRepository imports, ImportService importer, UserManager<AppUser> users, TimeProvider clock,
+    IImportRepository imports, ImportService importer, UserManager<AppUser> users, TimeProvider clock, IMemoryCache cache,
     ILogger<WorkbookUploadService> log) : IWorkbookUploadService
 {
     private const string ServiceName = nameof(WorkbookUploadService);
+    private static readonly TimeSpan PreviewLifetime = TimeSpan.FromMinutes(15);
+
+    // The preview keeps the exact bytes, so confirming activates what was previewed, and each preview works once.
+    // shortcut: the preview lives in this instance's memory, so the confirm must reach the same instance; move it to the database when there are several instances (next-steps H.2).
+    private sealed record PendingWorkbook(Guid CoachId, byte[] Bytes);
 
     public Task<ImportOutcome> UploadAsync(Caller coach, Guid athleteId, Stream workbook, CancellationToken ct) =>
         ServiceCall.RunAsync(log, ServiceName, async () =>
@@ -54,12 +60,27 @@ public sealed class WorkbookUploadService(
             }
         });
 
-    public Task<ImportPreview> PreviewAsync(Stream workbook, CancellationToken ct) =>
+    public Task<ImportOutcome> ConfirmAsync(Caller coach, Guid athleteId, Guid previewToken, CancellationToken ct) =>
+        ServiceCall.RunAsync(log, ServiceName, async () =>
+        {
+            if (!cache.TryGetValue(previewToken, out PendingWorkbook? pending) || pending is null || pending.CoachId != coach.Id)
+                throw AppException.BadRequest("Preview expired or not found. Upload the workbook again.");
+            cache.Remove(previewToken);
+            return await UploadAsync(coach, athleteId, new MemoryStream(pending.Bytes), ct);
+        });
+
+    public Task<ImportPreview> PreviewAsync(Caller coach, Stream workbook, CancellationToken ct) =>
         ServiceCall.RunAsync(log, ServiceName, async () =>
         {
             try
             {
-                return await importer.PreviewAsync(workbook, ct);
+                using var buffer = new MemoryStream();
+                await ImportService.CopyLimitedAsync(workbook, buffer, ImportService.MaxWorkbookBytes, ct);
+                var bytes = buffer.ToArray();
+                var preview = await importer.PreviewAsync(new MemoryStream(bytes), ct);
+                var token = Guid.NewGuid();
+                cache.Set(token, new PendingWorkbook(coach.Id, bytes), PreviewLifetime);
+                return preview with { PreviewToken = token };
             }
             catch (InvalidDataException ex)
             {

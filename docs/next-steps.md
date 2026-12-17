@@ -28,7 +28,7 @@ Kept up to date as work lands. Items are grouped by what they need.
 
 ## D. Decisions needed from you
 
-1. Decided: E1RM uses `Reps` (plus reps in reserve), not the `Sets` column the coach's sheet adds (`Analytics/AnalyticsService.cs`). The sheet's column should be corrected to match, or the two will keep disagreeing.
+1. Decided: E1RM uses `Reps` (plus reps in reserve), not the `Sets` column the coach's sheet adds (`Analytics/AnalyticsService.cs`). The sheet's formula is `CEILING(weight / (1.0278 - 0.0278 * (Sets + reps in reserve)), 2.5)` (`J53`, `L53 = K53 + E53`), so it adds `Sets` (`E`), not `Reps` (`F`). Correct the sheet's formula, or the two will keep disagreeing.
 2. **Coach review of the workbook:**
    - RESET labels its blocks WEEK 0, 2 and 3, while `WEEK 1` sits in column A with no block under it.
    - Reps typed as a range (such as `12-15`) are read back from Excel's date as month-day.
@@ -38,7 +38,7 @@ Kept up to date as work lands. Items are grouped by what they need.
 ## E. Phase 3 and 6 gaps
 
 1. Configurable range mapping. Only sheet names are configurable today.
-2. Preview-then-confirm: uploading the same file again activates it. A stored preview token would make confirmation explicit.
+2. Done: preview returns a `previewToken`, and `POST /api/imports/confirm?athleteId=&previewToken=` activates exactly the previewed bytes. A token works once, only for the coach who previewed it, and expires after 15 minutes. Tokens live in this instance's memory, so they need the database when there are several instances (H.2).
 3. Prescribed-versus-performed trends across sessions. Per-session comparison exists.
 
 ## F. Phase 7 (operations)

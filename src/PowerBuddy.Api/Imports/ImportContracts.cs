@@ -8,7 +8,8 @@ public sealed record ImportRunResponse(
 
 // What an import would do, before anything is activated. CanActivate is false when any error blocks the import.
 public sealed record ImportPreview(
-    string ContentHash, bool Unchanged, bool CanActivate, IList<PreviewSheet> Sheets, IList<ImportWarningResponse> Issues);
+    string ContentHash, bool Unchanged, bool CanActivate, IList<PreviewSheet> Sheets, IList<ImportWarningResponse> Issues,
+    Guid? PreviewToken = null);
 
 public sealed record PreviewSheet(string SheetName, int Weeks, int Days, int Exercises, int Sets, bool HasErrors);
 
