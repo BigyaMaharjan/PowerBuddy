@@ -483,3 +483,11 @@ $RECYCLE.BIN/
 
 # Local Data Protection keys (refresh-token encryption). Never commit.
 keys/
+
+# Sensitive: never commit. Local copies stay on disk. Enforced by .githooks/pre-commit and the CI secrets job.
+*.xlsx
+*.pfx
+*.key
+secrets.json
+appsettings.*.local.json
+!.env.example
