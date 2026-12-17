@@ -1,22 +1,29 @@
 @if (athleteId()) {
-  <p><a [routerLink]="['/coach/athletes']">← Athletes</a></p>
+  <a class="back" [routerLink]="['/coach/athletes']">← Athletes</a>
 }
-<h1>Analytics</h1>
+<header class="page-header">
+  <div>
+    <h1>Progress</h1>
+    <p class="muted">Weekly volume, and what was prescribed against what was done.</p>
+  </div>
+</header>
 
 @if (error(); as message) {
-  <p class="error" role="alert">{{ message }}</p>
+  <p class="notice" data-tone="danger" role="alert">{{ message }}</p>
 }
 
 <section class="card" aria-labelledby="volume-heading">
-  <h2 id="volume-heading">Weekly volume</h2>
+  <div class="card-title">
+    <h2 id="volume-heading">Weekly volume</h2>
+  </div>
   @if (weeks() !== null && weeks()!.length === 0) {
-    <p class="muted">No completed sets with a weight yet.</p>
+    <p class="empty">No completed sets with a weight yet.</p>
   }
   <div #volumeChart class="chart" role="img" aria-label="Weekly volume in kilograms"></div>
   @if (weeks(); as list) {
     @if (list.length > 0) {
       <details>
-        <summary>Table</summary>
+        <summary>View as table</summary>
         <table>
           <thead>
             <tr>
@@ -41,27 +48,26 @@
 </section>
 
 <section class="card" aria-labelledby="trend-heading">
-  <h2 id="trend-heading">Prescribed versus performed</h2>
+  <div class="card-title">
+    <h2 id="trend-heading">Prescribed versus performed</h2>
+    @if (exercises().length > 0) {
+      <label class="pick">
+        Exercise
+        <select (change)="choose($event)">
+          @for (name of exercises(); track name) {
+            <option [value]="name" [selected]="name === exercise()">{{ name }}</option>
+          }
+        </select>
+      </label>
+    }
+  </div>
   @if (exercises().length === 0) {
-    <p class="muted">No prescribed exercises logged yet.</p>
+    <p class="empty">No prescribed exercises logged yet.</p>
   } @else {
-    <label class="pick">
-      Exercise
-      <select (change)="choose($event)">
-        @for (name of exercises(); track name) {
-          <option [value]="name" [selected]="name === exercise()">{{ name }}</option>
-        }
-      </select>
-    </label>
-    <p class="muted">Heaviest set per session. Only completed sets count as performed.</p>
-    <div
-      #trendChart
-      class="chart"
-      role="img"
-      aria-label="Prescribed and performed top weight"
-    ></div>
+    <p class="muted small">Heaviest set per session. Only completed sets count as performed.</p>
+    <div #trendChart class="chart" role="img" aria-label="Prescribed and performed top weight"></div>
     <details>
-      <summary>Table</summary>
+      <summary>View as table</summary>
       <table>
         <thead>
           <tr>

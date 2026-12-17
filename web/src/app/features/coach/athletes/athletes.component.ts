@@ -10,6 +10,7 @@ import { CoachService } from '../coach.service';
   selector: 'app-athletes',
   imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './athletes.component.html',
+  styleUrl: './athletes.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AthletesComponent {

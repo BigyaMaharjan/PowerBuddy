@@ -1,7 +1,14 @@
-<h1>Athletes</h1>
+<header class="page-header">
+  <div>
+    <h1>Athletes</h1>
+    <p class="muted">Add athletes, import their workbooks, and follow their progress.</p>
+  </div>
+</header>
 
 <section class="card" aria-labelledby="new-athlete">
-  <h2 id="new-athlete">Add an athlete</h2>
+  <div class="card-title">
+    <h2 id="new-athlete">Add an athlete</h2>
+  </div>
   <form [formGroup]="form" (ngSubmit)="create()" class="form-row">
     <label>
       Name
@@ -19,36 +26,40 @@
       {{ busy() ? 'Adding…' : 'Add athlete' }}
     </button>
   </form>
-  <p class="muted">
+  <p class="muted small">
     The password must be at least 12 characters. Share it with the athlete directly.
   </p>
   @if (error(); as message) {
-    <p class="error" role="alert">{{ message }}</p>
+    <p class="notice" data-tone="danger" role="alert">{{ message }}</p>
   }
 </section>
 
 <section class="card" aria-labelledby="athlete-list">
-  <h2 id="athlete-list">Your athletes</h2>
+  <div class="card-title">
+    <h2 id="athlete-list">Your athletes</h2>
+  </div>
   @if (athletes().length === 0) {
-    <p class="muted">No athletes yet.</p>
+    <p class="empty">No athletes yet. Add your first one above.</p>
   } @else {
     <table>
       <thead>
         <tr>
           <th>Name</th>
           <th>Email</th>
-          <th></th>
+          <th>Actions</th>
         </tr>
       </thead>
       <tbody>
         @for (athlete of athletes(); track athlete.id) {
           <tr>
-            <td>{{ athlete.displayName }}</td>
-            <td>{{ athlete.email }}</td>
             <td>
-              <a [routerLink]="['/coach/athletes', athlete.id, 'import']">Import workbook</a>
-              � <a [routerLink]="['/coach/athletes', athlete.id, 'drive']">Google Drive</a> �
-              <a [routerLink]="['/coach/athletes', athlete.id, 'analytics']">Analytics</a>
+              <strong>{{ athlete.displayName }}</strong>
+            </td>
+            <td class="muted">{{ athlete.email }}</td>
+            <td class="links">
+              <a [routerLink]="['/coach/athletes', athlete.id, 'analytics']">Progress</a>
+              <a [routerLink]="['/coach/athletes', athlete.id, 'import']">Import</a>
+              <a [routerLink]="['/coach/athletes', athlete.id, 'drive']">Google Drive</a>
             </td>
           </tr>
         }

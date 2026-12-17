@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { OutboxService } from '../../core/offline/outbox.service';
@@ -15,6 +15,16 @@ export class ShellComponent {
   protected readonly auth = inject(AuthService);
   protected readonly outbox = inject(OutboxService);
   private readonly router = inject(Router);
+
+  // Two letters for the avatar, from the display name.
+  protected readonly initials = computed(() =>
+    (this.auth.me()?.displayName ?? '')
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0].toUpperCase())
+      .join('') || '•',
+  );
 
   protected signOut(): void {
     this.auth.logout().subscribe({
