@@ -21,6 +21,7 @@ services:
       ASPNETCORE_ENVIRONMENT: Development
       ConnectionStrings__Default: Host=postgres;Port=5432;Database=powerbuddy;Username=powerbuddy;Password=powerbuddy_dev
       Security__RequireHttps: "false"
+      Seq__ServerUrl: http://seq:5341
       Google__ClientId: ${GOOGLE_CLIENT_ID:-}
       Google__ClientSecret: ${GOOGLE_CLIENT_SECRET:-}
       Seed__Coach__Email: ${SEED_COACH_EMAIL:-}
@@ -31,6 +32,15 @@ services:
       - "8080:8080"
     volumes:
       - apikeys:/keys
+
+  # Log viewer for the API (dev only). UI at http://localhost:8081.
+  seq:
+    image: datalust/seq:latest
+    environment:
+      ACCEPT_EULA: "Y"
+      SEQ_FIRSTRUN_ADMINPASSWORD: ${SEQ_ADMIN_PASSWORD:?set SEQ_ADMIN_PASSWORD in .env}
+    ports:
+      - "8081:80"
 
 volumes:
   pgdata:
