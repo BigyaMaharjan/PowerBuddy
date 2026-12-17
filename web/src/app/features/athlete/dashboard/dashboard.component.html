@@ -1,0 +1,47 @@
+<h1>Your training</h1>
+
+@if (error(); as message) {
+  <p class="error" role="alert">{{ message }}</p>
+}
+
+<section class="card" aria-labelledby="program-heading">
+  <h2 id="program-heading">Current program</h2>
+  @if (version() === undefined) {
+    <p class="muted">Loading…</p>
+  } @else if (version() === null) {
+    <p class="muted">No program is active yet. Your coach needs to import a workbook.</p>
+  } @else if (version(); as current) {
+    <p class="muted">{{ current.sheetName }} · version {{ current.versionNumber }}</p>
+    @for (week of current.weeks; track week.id) {
+      <h3>Week {{ week.weekNumber }}</h3>
+      <ul class="days">
+        @for (day of week.days; track day.id) {
+          <li>
+            <a [routerLink]="['/athlete/days', day.id]">
+              Day {{ day.dayNumber }}: {{ day.name }}
+            </a>
+            @if (day.scheduledDate; as date) {
+              <span class="muted">{{ date }}</span>
+            }
+          </li>
+        }
+      </ul>
+    }
+  }
+</section>
+
+<section class="card" aria-labelledby="sessions-heading">
+  <h2 id="sessions-heading">Workouts</h2>
+  @if (sessions().length === 0) {
+    <p class="muted">No workouts logged yet.</p>
+  } @else {
+    <ul class="days">
+      @for (session of sessions(); track session.id) {
+        <li>
+          <a [routerLink]="['/athlete/sessions', session.id]">{{ session.sessionDate }}</a>
+          <span class="muted">{{ session.status }}</span>
+        </li>
+      }
+    </ul>
+  }
+</section>

@@ -1,0 +1,50 @@
+@if (day(); as d) {
+  <p><a routerLink="/athlete">← Back to dashboard</a></p>
+  <h1>Day {{ d.dayNumber }}: {{ d.name }}</h1>
+  @if (d.notes) {
+    <p class="muted">{{ d.notes }}</p>
+  }
+
+  @for (exercise of d.exercises; track exercise.id) {
+    <section class="card">
+      <h2>{{ exercise.name }}</h2>
+      @if (exercise.variation) {
+        <p class="muted">{{ exercise.variation }}</p>
+      }
+      <table>
+        <thead>
+          <tr>
+            <th>Set</th>
+            <th>Reps</th>
+            <th>Weight</th>
+            <th>RPE</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (set of exercise.sets; track set.setNumber) {
+            <tr class="prescribed">
+              <td>{{ set.setNumber }}</td>
+              <td>{{ reps(set) }}</td>
+              <td>{{ set.targetWeightKg ?? '–' }}</td>
+              <td>{{ set.targetEffort ?? '–' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      @if (exercise.tempo || exercise.rest) {
+        <p class="muted">Tempo {{ exercise.tempo ?? '–' }} · Rest {{ exercise.rest ?? '–' }}</p>
+      }
+    </section>
+  }
+
+  @if (error(); as message) {
+    <p class="error" role="alert">{{ message }}</p>
+  }
+  <button type="button" (click)="start()" [disabled]="busy()">
+    {{ busy() ? 'Starting…' : 'Start workout' }}
+  </button>
+} @else if (error(); as message) {
+  <p class="error" role="alert">{{ message }}</p>
+} @else {
+  <p class="muted">Loading…</p>
+}

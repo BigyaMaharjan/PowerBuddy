@@ -1,0 +1,87 @@
+<p><a routerLink="/coach/athletes">← Athletes</a></p>
+<h1>Import workbook</h1>
+
+<section class="card">
+  <label>
+    Coach's workbook (.xlsx)
+    <input type="file" accept=".xlsx" (change)="choose($event)" />
+  </label>
+  <div class="actions">
+    <button type="button" (click)="previewFile()" [disabled]="!file() || busy()">
+      {{ busy() ? 'Reading…' : 'Preview' }}
+    </button>
+  </div>
+  @if (error(); as message) {
+    <p class="error" role="alert">{{ message }}</p>
+  }
+</section>
+
+@if (preview(); as p) {
+  <section class="card" aria-labelledby="preview-heading">
+    <h2 id="preview-heading">Preview</h2>
+    @if (p.unchanged) {
+      <p class="muted">This workbook matches the active version. Confirming changes nothing.</p>
+    }
+    <table>
+      <thead>
+        <tr>
+          <th>Sheet</th>
+          <th>Weeks</th>
+          <th>Days</th>
+          <th>Exercises</th>
+          <th>Sets</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (sheet of p.sheets; track sheet.sheetName) {
+          <tr>
+            <td>{{ sheet.sheetName }}</td>
+            <td>{{ sheet.weeks }}</td>
+            <td>{{ sheet.days }}</td>
+            <td>{{ sheet.exercises }}</td>
+            <td>{{ sheet.sets }}</td>
+            <td>{{ sheet.hasErrors ? 'Errors' : 'OK' }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+
+    @if (p.issues.length > 0) {
+      <h2>Warnings and errors</h2>
+      <ul class="issues">
+        @for (issue of p.issues; track $index) {
+          <li [attr.data-severity]="issue.severity">
+            @if (issue.sheetName) {
+              <strong>{{ issue.sheetName }}</strong>
+            }
+            @if (issue.cellReference) {
+              <span class="muted">{{ issue.cellReference }}</span>
+            }
+            {{ issue.message }}
+          </li>
+        }
+      </ul>
+    }
+
+    @if (p.canActivate) {
+      <button type="button" (click)="confirm()" [disabled]="busy()">
+        {{ busy() ? 'Activating…' : 'Confirm and activate' }}
+      </button>
+    } @else {
+      <p class="error">
+        Fix the errors in the workbook, then preview again. Nothing was activated.
+      </p>
+    }
+  </section>
+}
+
+@if (outcome(); as result) {
+  <section class="card" role="status">
+    <h2>Import {{ result.status === 'NoChange' ? 'unchanged' : 'activated' }}</h2>
+    <p>
+      Versions activated: {{ result.versionsActivated }} · Errors: {{ result.errors }} · Warnings:
+      {{ result.warnings }}
+    </p>
+  </section>
+}

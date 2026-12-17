@@ -1,0 +1,20 @@
+// Every backend route the web app calls. Relative paths: the dev server proxies /api to the API.
+export const api = {
+  csrf: '/api/auth/csrf',
+  login: '/api/auth/login',
+  logout: '/api/auth/logout',
+  me: '/api/me',
+  activePrograms: '/api/programs/active',
+  programVersions: (programId: string) => `/api/programs/${programId}/versions`,
+  programVersion: (versionId: string) => `/api/program-versions/${versionId}`,
+  trainingDay: (dayId: string) => `/api/training-days/${dayId}`,
+  sessions: '/api/workout-sessions',
+  session: (id: string) => `/api/workout-sessions/${id}`,
+  completeSession: (id: string) => `/api/workout-sessions/${id}/complete`,
+  performedSets: '/api/performed-sets',
+  performedSet: (id: string) => `/api/performed-sets/${id}`,
+  athletes: '/api/athletes',
+  importPreview: '/api/imports/preview',
+  importConfirm: '/api/imports/confirm',
+  coachSessions: '/api/coach/workout-sessions',
+} as const;

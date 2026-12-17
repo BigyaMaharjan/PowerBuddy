@@ -1,0 +1,22 @@
+<header class="shell-header">
+  <a class="brand" [routerLink]="auth.homePath()">Power Buddy</a>
+  <nav aria-label="Main">
+    @if (auth.hasRole('Athlete')) {
+      <a routerLink="/athlete" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }"
+        >Dashboard</a
+      >
+    }
+    @if (auth.hasRole('Coach')) {
+      <a routerLink="/coach/athletes" routerLinkActive="active">Athletes</a>
+      <a routerLink="/coach/sessions" routerLinkActive="active">Sessions</a>
+    }
+  </nav>
+  <div class="account">
+    <span class="who">{{ auth.me()?.displayName }}</span>
+    <button type="button" class="ghost" (click)="signOut()">Sign out</button>
+  </div>
+</header>
+
+<main class="shell-main">
+  <router-outlet />
+</main>
