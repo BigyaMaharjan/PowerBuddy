@@ -17,7 +17,7 @@ Kept up to date as work lands. Items are grouped by what they need.
 1. Create an OAuth client, add the redirect URI `https://<host>/signin-google-drive`, and enable the Drive API.
 2. Set `Google:ClientId` and `Google:ClientSecret` (user-secrets locally, environment variables in Docker).
 3. Connect a real Google account and check: connect, select a workbook, sync, no-change sync, revoked access (revoke in Google, expect 409), and a missing file (expect 404).
-4. Phase 5, webhook: a Drive push-notification receiver (HTTPS endpoint, verified and renewed before the channel expires) and the Drive Changes API. The reconciliation job stays as the fallback.
+4. Phase 5, webhook: a Drive push-notification receiver (HTTPS endpoint, verified and renewed before the channel expires) and the Drive Changes API. The Hangfire `drive-sync` job (H.3) stays as the fallback.
 5. Optional: SignalR for live athlete-facing sync status.
 
 ## C. Docker
@@ -56,4 +56,4 @@ Removed. The Angular app in `web/` was deleted on the owner's instruction, and t
 
 1. Multi-athlete support is in place: one coach, many athletes. Each athlete has their own workbook (`DriveFile.AthleteId`), uploads take `athleteId`, and the coach creates athlete accounts (`POST /api/athletes`). Still open: athlete invitations by email (section D.3).
 2. Multiple API instances: replace the in-process import lock (`ImportService`) with a PostgreSQL advisory lock.
-3. Queue and background work: keep the database-backed queue until several instances need it. Hangfire is the next step if retries and a dashboard become necessary.
+3. Done: background sync runs on Hangfire (PostgreSQL storage, `hangfire` schema). The recurring job `drive-sync` (`DriveSyncJob`) checks every selected workbook on `Drive:SyncCron` (default every 15 minutes, UTC) and imports only when the Drive revision changed. Runs are recorded with trigger `Scheduled`. Dashboard at `/hangfire`, coaches only. Hangfire's distributed lock already keeps runs from overlapping across instances; the import lock (H.2) is still per instance.

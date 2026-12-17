@@ -90,7 +90,7 @@ public sealed class DriveSyncService(
             return new DriveFileResponse(file.GoogleFileId, file.FileName, file.LastSyncedAt);
         });
 
-    public Task<ImportOutcome> SyncAsync(Caller coach, Guid athleteId, CancellationToken ct) =>
+    public Task<ImportOutcome> SyncAsync(Caller coach, Guid athleteId, SyncTrigger trigger, CancellationToken ct) =>
         ServiceCall.RunAsync(log, ServiceName, async () =>
         {
             var connection = await RequireConnectionAsync(coach, ct);
@@ -100,7 +100,7 @@ public sealed class DriveSyncService(
 
             var sync = new SyncRun
             {
-                Id = Guid.NewGuid(), DriveFileId = file.Id, TriggerType = SyncTrigger.Manual,
+                Id = Guid.NewGuid(), DriveFileId = file.Id, TriggerType = trigger,
                 Status = SyncStatus.Running, StartedAt = clock.GetUtcNow(),
             };
             imports.AddSyncRun(sync);

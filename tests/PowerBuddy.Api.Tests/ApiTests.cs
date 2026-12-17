@@ -1,8 +1,12 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Hangfire;
+using Hangfire.Storage;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
 using PowerBuddy.Api.Auth;
+using PowerBuddy.Api.DriveIntegration;
 using Xunit;
 
 namespace PowerBuddy.Api.Tests;
@@ -153,6 +157,27 @@ public sealed class ApiTests(ApiFixture fixture)
     }
 
     // Without a Google connection, sync is refused and the callback has no token to store.
+    [SkippableFact]
+    public async Task Hangfire_dashboard_is_for_coaches_only()
+    {
+        Skip.IfNot(fixture.Available, fixture.UnavailableReason);
+        await fixture.CreateUserAsync(Roles.Coach, "jobs-coach@test.local");
+        await fixture.CreateUserAsync(Roles.Athlete, "jobs-athlete@test.local");
+
+        var anonymous = await fixture.Factory!.CreateClient(Https).GetAsync("/hangfire");
+        var athlete = await (await LoginAsync("jobs-athlete@test.local")).GetAsync("/hangfire");
+        var coach = await (await LoginAsync("jobs-coach@test.local")).GetAsync("/hangfire");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, athlete.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, coach.StatusCode);
+
+        // The scheduled Drive sync is registered on startup.
+        using var storage = fixture.Factory.Services.GetRequiredService<JobStorage>().GetConnection();
+        var job = Assert.Single(storage.GetRecurringJobs(), j => j.Id == DriveSyncJob.Id);
+        Assert.Equal("*/15 * * * *", job.Cron);
+    }
+
     [SkippableFact]
     public async Task Drive_sync_and_callback_are_refused_without_a_google_connection()
     {

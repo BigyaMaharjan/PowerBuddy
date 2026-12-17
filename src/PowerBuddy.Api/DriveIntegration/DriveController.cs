@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using PowerBuddy.Api.Auth;
+using PowerBuddy.Api.Persistence;
 
 namespace PowerBuddy.Api.DriveIntegration;
 
@@ -43,7 +44,7 @@ public sealed class DriveController(IDriveSyncService drive) : ControllerBase
 
     [HttpPost("sync")]
     public async Task<IActionResult> Sync([Required, FromQuery] Guid athleteId, CancellationToken ct) =>
-        Ok(await drive.SyncAsync(Caller.From(User), athleteId, ct));
+        Ok(await drive.SyncAsync(Caller.From(User), athleteId, SyncTrigger.Manual, ct));
 
     [HttpGet("status")]
     public async Task<IActionResult> Status([Required, FromQuery] Guid athleteId, CancellationToken ct) =>

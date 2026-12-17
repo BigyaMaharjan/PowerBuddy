@@ -19,7 +19,7 @@ A training app for a powerlifter and their coach. The coach keeps writing the pr
 **Coaches**
 - Add athletes and review their logged workouts.
 - See each athlete's progress.
-- Sync the workbook from Google Drive. A new import never overwrites what was already logged.
+- Sync the workbook from Google Drive. A Hangfire job checks for edits every 15 minutes and imports only what changed; a coach can also sync on demand. A new import never overwrites what was already logged.
 
 ## Repository layout
 
@@ -56,7 +56,7 @@ dotnet user-secrets --project src/PowerBuddy.Api set "Seed:Coach:Password" "<12+
 dotnet run --project src/PowerBuddy.Api --urls http://0.0.0.0:5038
 ```
 
-The API applies database migrations on startup. In Development, it creates the seed coach and athlete accounts and serves Swagger at `/swagger`.
+The API applies database migrations on startup and schedules the Drive sync job. Signed-in coaches can watch it at `/hangfire`; set `Drive:SyncCron` to change how often it runs. In Development, it creates the seed coach and athlete accounts and serves Swagger at `/swagger`.
 
 ### 2. Run the app
 
