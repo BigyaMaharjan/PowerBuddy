@@ -95,7 +95,7 @@ public sealed class AnalyticsService(IAnalyticsRepository analytics, ILogger<Ana
 
     // The coach's E1RM column (Bigya-SBD.xlsx): weight / (1.0278 - 0.0278 x n), rounded up to 2.5 kg.
     // n is the reps performed plus the reps in reserve, where reps in reserve = 10 - RPE.
-    // shortcut: the sheet adds the Sets column where this adds Reps; confirm with the coach, then change the term here.
+    // Decided: reps, not the Sets column the coach's sheet adds (confirmed by the project owner, Dec 2026).
     // Only RPE-scaled sets are estimated, so no value is inferred for other scales.
     public static decimal? EstimateOneRepMax(decimal weightKg, int reps, decimal? effort, string? scale)
     {

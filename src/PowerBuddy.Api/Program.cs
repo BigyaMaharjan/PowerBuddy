@@ -18,7 +18,13 @@ using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Host.UseSerilog((ctx, cfg) => cfg.ReadFrom.Configuration(ctx.Configuration).WriteTo.Console());
+builder.Host.UseSerilog((ctx, cfg) =>
+{
+    cfg.ReadFrom.Configuration(ctx.Configuration).WriteTo.Console();
+    // Seq is optional: set Seq:ServerUrl (the local docker-compose stack does). Without it, logs stay on the console.
+    var seq = ctx.Configuration["Seq:ServerUrl"];
+    if (!string.IsNullOrEmpty(seq)) cfg.WriteTo.Seq(seq);
+});
 
 builder.Services.AddDbContext<AppDbContext>(o =>
     o.UseNpgsql(builder.Configuration.GetConnectionString("Default"))

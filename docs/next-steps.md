@@ -28,7 +28,7 @@ Kept up to date as work lands. Items are grouped by what they need.
 
 ## D. Decisions needed from you
 
-1. **E1RM formula:** the coach's sheet adds `Sets` where the code adds `Reps` (`Analytics/AnalyticsService.cs`). Confirm which is intended.
+1. Decided: E1RM uses `Reps` (plus reps in reserve), not the `Sets` column the coach's sheet adds (`Analytics/AnalyticsService.cs`). The sheet's column should be corrected to match, or the two will keep disagreeing.
 2. **Coach review of the workbook:**
    - RESET labels its blocks WEEK 0, 2 and 3, while `WEEK 1` sits in column A with no block under it.
    - Reps typed as a range (such as `12-15`) are read back from Excel's date as month-day.
@@ -43,7 +43,7 @@ Kept up to date as work lands. Items are grouped by what they need.
 
 ## F. Phase 7 (operations)
 
-1. Error monitoring: Serilog writes to the console only. Pick a sink (Seq, Sentry, or Application Insights).
+1. Done for development: Serilog writes to the console and to Seq when `Seq:ServerUrl` is set. `docker-compose.yml` runs Seq at http://localhost:8081 and sets the URL for the API. Seq needs `SEQ_ADMIN_PASSWORD` (12+ characters) in `.env`, or `docker compose up` stops with an error. Verified: the API sent events to Seq. Production sink is still to be chosen.
 2. Backup and restore test: partly done. `scripts/backup.sh` wrote a dump and `pg_restore` restored it into `powerbuddy_test` with no errors. Schema and migration history match (23 tables, 3 migrations). Not yet checked with data, because the dev database has no rows; re-run once there is data and compare counts. Still to do: back up the Data Protection keys volume with it.
 3. Done: the dev connection string is in user-secrets (`ConnectionStrings:Default`), not in `appsettings.Development.json`. Left as they are: the password in `docker-compose.yml`, `ci.yml`, and the test fixtures' fallback strings. These are throwaway local/CI values.
 4. User acceptance testing with the coach and an athlete.
