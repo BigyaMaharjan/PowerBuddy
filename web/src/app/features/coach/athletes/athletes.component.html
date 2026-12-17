@@ -45,7 +45,11 @@
           <tr>
             <td>{{ athlete.displayName }}</td>
             <td>{{ athlete.email }}</td>
-            <td><a [routerLink]="['/coach/athletes', athlete.id, 'import']">Import workbook</a></td>
+            <td>
+              <a [routerLink]="['/coach/athletes', athlete.id, 'import']">Import workbook</a>
+              � <a [routerLink]="['/coach/athletes', athlete.id, 'drive']">Google Drive</a> �
+              <a [routerLink]="['/coach/athletes', athlete.id, 'analytics']">Analytics</a>
+            </td>
           </tr>
         }
       </tbody>

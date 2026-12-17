@@ -2,7 +2,14 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { api } from '../../core/api/endpoints';
-import { Athlete, ImportOutcome, ImportPreview, SessionSummary } from '../../core/api/models';
+import {
+  Athlete,
+  DriveStatus,
+  ImportOutcome,
+  ImportPreview,
+  SessionSummary,
+  SyncRun,
+} from '../../core/api/models';
 
 export interface NewAthlete {
   email: string;
@@ -37,5 +44,22 @@ export class CoachService {
 
   sessions(): Observable<SessionSummary[]> {
     return this.http.get<SessionSummary[]>(api.coachSessions);
+  }
+
+  driveStatus(athleteId: string): Observable<DriveStatus> {
+    return this.http.get<DriveStatus>(api.driveStatus, { params: { athleteId } });
+  }
+
+  driveSyncRuns(athleteId: string): Observable<SyncRun[]> {
+    return this.http.get<SyncRun[]>(api.driveSyncRuns, { params: { athleteId } });
+  }
+
+  // The workbook is named by its Google file id; the API checks the file is readable with the coach's connection.
+  selectDriveFile(athleteId: string, googleFileId: string): Observable<unknown> {
+    return this.http.post(api.driveFile, { athleteId, googleFileId });
+  }
+
+  syncDrive(athleteId: string): Observable<ImportOutcome> {
+    return this.http.post<ImportOutcome>(api.driveSync, null, { params: { athleteId } });
   }
 }

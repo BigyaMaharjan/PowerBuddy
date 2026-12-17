@@ -6,13 +6,22 @@ import { OutboxEntry } from './offline.model';
 function entry(id: string, createdAt: string): OutboxEntry {
   return {
     clientRecordId: id,
+    userId: 'u-1',
     sessionId: 's-1',
     state: 'queued',
     message: null,
     createdAt,
     body: {
-      clientRecordId: id, performedExerciseId: 'pe-1', setNumber: 1, actualReps: 5, actualWeightKg: 100,
-      actualEffort: null, effortScale: null, completed: true, notes: null, recordedAt: null,
+      clientRecordId: id,
+      performedExerciseId: 'pe-1',
+      setNumber: 1,
+      actualReps: 5,
+      actualWeightKg: 100,
+      actualEffort: null,
+      effortScale: null,
+      completed: true,
+      notes: null,
+      recordedAt: null,
     },
   };
 }
@@ -39,7 +48,11 @@ describe('IndexedDbOutboxStore', () => {
 
   it('removes a set only when asked, and keeps rejected sets', async () => {
     await store.put(entry('a', '2026-12-20T10:01'));
-    await store.put({ ...entry('b', '2026-12-20T10:02'), state: 'rejected', message: 'Set 1 is already recorded.' });
+    await store.put({
+      ...entry('b', '2026-12-20T10:02'),
+      state: 'rejected',
+      message: 'Set 1 is already recorded.',
+    });
 
     await store.delete('a');
 

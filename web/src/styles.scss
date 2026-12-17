@@ -1,4 +1,5 @@
 :root {
+  color-scheme: light;
   --bg: #f6f7f9;
   --surface: #ffffff;
   --text: #1c2330;
@@ -9,6 +10,10 @@
   --danger: #b3261e;
   --ok: #1e7b4a;
   --prescribed: #6b7280;
+  // Chart series: the first two validated categorical slots (docs in web/README.md).
+  --series-performed: #257de0;
+  --series-prescribed: #f47230;
+  --grid: #e7e7e7;
   font-family:
     system-ui,
     -apple-system,
@@ -17,6 +22,26 @@
     sans-serif;
   color: var(--text);
   background: var(--bg);
+}
+
+// Dark mode follows the device setting. Values are the dark steps of the same palette (dataviz reference).
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #0b0b0b;
+    --surface: #191919;
+    --text: #efefef;
+    --text-muted: #9c9c9c;
+    --border: #303030;
+    --accent: #338ced;
+    --accent-soft: #14283f;
+    --danger: #eb6263;
+    --ok: #53c556;
+    --prescribed: #9c9c9c;
+    --series-performed: #338ced;
+    --series-prescribed: #e76624;
+    --grid: #303030;
+  }
 }
 
 * {

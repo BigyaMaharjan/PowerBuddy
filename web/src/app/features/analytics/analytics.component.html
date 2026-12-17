@@ -1,0 +1,89 @@
+@if (athleteId()) {
+  <p><a [routerLink]="['/coach/athletes']">← Athletes</a></p>
+}
+<h1>Analytics</h1>
+
+@if (error(); as message) {
+  <p class="error" role="alert">{{ message }}</p>
+}
+
+<section class="card" aria-labelledby="volume-heading">
+  <h2 id="volume-heading">Weekly volume</h2>
+  @if (weeks() !== null && weeks()!.length === 0) {
+    <p class="muted">No completed sets with a weight yet.</p>
+  }
+  <div #volumeChart class="chart" role="img" aria-label="Weekly volume in kilograms"></div>
+  @if (weeks(); as list) {
+    @if (list.length > 0) {
+      <details>
+        <summary>Table</summary>
+        <table>
+          <thead>
+            <tr>
+              <th>Week starting</th>
+              <th>Sets</th>
+              <th>Volume (kg)</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (week of list; track week.weekStart) {
+              <tr>
+                <td>{{ week.weekStart }}</td>
+                <td>{{ week.sets }}</td>
+                <td>{{ week.volumeKg }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </details>
+    }
+  }
+</section>
+
+<section class="card" aria-labelledby="trend-heading">
+  <h2 id="trend-heading">Prescribed versus performed</h2>
+  @if (exercises().length === 0) {
+    <p class="muted">No prescribed exercises logged yet.</p>
+  } @else {
+    <label class="pick">
+      Exercise
+      <select (change)="choose($event)">
+        @for (name of exercises(); track name) {
+          <option [value]="name" [selected]="name === exercise()">{{ name }}</option>
+        }
+      </select>
+    </label>
+    <p class="muted">Heaviest set per session. Only completed sets count as performed.</p>
+    <div
+      #trendChart
+      class="chart"
+      role="img"
+      aria-label="Prescribed and performed top weight"
+    ></div>
+    <details>
+      <summary>Table</summary>
+      <table>
+        <thead>
+          <tr>
+            <th>Session</th>
+            <th>Prescribed (kg)</th>
+            <th>Performed (kg)</th>
+            <th>Sets completed</th>
+            <th>Volume (kg)</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (p of points(); track p.date) {
+            <tr>
+              <td>{{ p.date }}</td>
+              <td>{{ p.prescribedKg ?? '—' }}</td>
+              <td>{{ p.performedKg ?? '—' }}</td>
+              <td>{{ p.completedSets }}</td>
+              <td>{{ p.volumeKg }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </details>
+  }
+</section>

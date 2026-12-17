@@ -1,0 +1,98 @@
+<p><a [routerLink]="['/coach/athletes']">← Athletes</a></p>
+<h1>Google Drive workbook</h1>
+
+@if (error(); as message) {
+  <p class="error" role="alert">{{ message }}</p>
+}
+
+@if (status(); as s) {
+  <section class="card" aria-labelledby="connection-heading">
+    <h2 id="connection-heading">Connection</h2>
+    @if (!s.connected) {
+      <p>
+        Google Drive is not connected. Connect the coach's Google account, then choose this
+        athlete's workbook.
+      </p>
+      <a [href]="connectUrl">Connect Google Drive</a>
+    } @else if (s.revokedAt) {
+      <p class="error">Google access was revoked. Connect again to keep syncing.</p>
+      <a [href]="connectUrl">Connect Google Drive again</a>
+    } @else {
+      <p class="ok">Connected</p>
+    }
+    <p>Workbook: {{ s.selectedFileName ?? 'none selected' }}</p>
+    <p class="muted">
+      Last successful sync:
+      {{ s.lastSuccessfulSyncAt ? (s.lastSuccessfulSyncAt | date: 'medium') : 'never' }}
+    </p>
+    @if (s.lastAttempt; as a) {
+      <p class="muted">
+        Last attempt: {{ a.status }}
+        @if (a.errorMessage) {
+          · <span class="error">{{ a.errorMessage }}</span>
+        }
+      </p>
+    }
+  </section>
+
+  <section class="card" aria-labelledby="workbook-heading">
+    <h2 id="workbook-heading">Workbook</h2>
+    <form [formGroup]="form" (ngSubmit)="select()" class="form-row">
+      <label>
+        Google file ID
+        <input formControlName="googleFileId" autocomplete="off" />
+      </label>
+      <button type="submit" [disabled]="form.invalid || busy() || !s.connected">
+        Use this workbook
+      </button>
+    </form>
+    <p class="muted">
+      The file ID is the part of the sheet's address between <code>/d/</code> and
+      <code>/edit</code>.
+    </p>
+
+    <p>
+      <button
+        type="button"
+        (click)="sync()"
+        [disabled]="busy() || !s.connected || !s.selectedFileName"
+      >
+        {{ busy() ? 'Working…' : 'Sync now' }}
+      </button>
+    </p>
+    @if (outcome(); as o) {
+      <p role="status">
+        Sync {{ o.status }}: {{ o.versionsActivated }} version(s) activated,
+        {{ o.errors }} error(s), {{ o.warnings }} warning(s).
+      </p>
+    }
+  </section>
+
+  <section class="card" aria-labelledby="runs-heading">
+    <h2 id="runs-heading">Sync history</h2>
+    @if (runs().length === 0) {
+      <p class="muted">No syncs yet.</p>
+    } @else {
+      <table>
+        <thead>
+          <tr>
+            <th>Started</th>
+            <th>Trigger</th>
+            <th>Status</th>
+            <th>Problem</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (run of runs(); track run.id) {
+            <tr>
+              <td>{{ run.startedAt ? (run.startedAt | date: 'medium') : '—' }}</td>
+              <td>{{ run.triggerType }}</td>
+              <td>{{ run.status }}</td>
+              <td class="error">{{ run.errorMessage ?? '' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  </section>
+}

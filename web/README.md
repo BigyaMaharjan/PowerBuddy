@@ -23,7 +23,10 @@ src/app/
   features/
     auth/        sign-in
     athlete/     dashboard, training day, workout session (set logging)
-    coach/       athletes, workbook import (preview, then confirm), sessions
+    coach/       athletes, workbook import (preview, then confirm), sessions,
+                 Google Drive workbook (connect, select, sync, history)
+    analytics/   weekly volume and prescribed-versus-performed charts (ECharts),
+                 shared by the athlete and the coach's view of an athlete
 ```
 
 Rules that keep it maintainable:
@@ -33,10 +36,13 @@ Rules that keep it maintainable:
 - Business rules that can be tested without the DOM are pure functions (`set-rows.ts`).
 - The API enforces roles and ownership. Route guards only keep the screens apart.
 - No Google tokens or other secrets reach this app (spec section 12).
+- Colors for charts are the validated palette steps in `src/styles.scss`. Light and dark values
+  come from the same palette; dark mode follows the device setting (`prefers-color-scheme`).
+  Each chart has a table beside it (the light-mode orange sits below 3:1 contrast).
 
 ## Not built yet
 
-- Offline queue and pending-sync states (Phase 6, IndexedDB).
-- Charts with Apache ECharts and analytics screens (Phases 6–7).
-- Dark mode (Phase 7).
-- Drive connection screens for the coach.
+- Offline: starting a workout needs a connection; the dashboard and program are not cached.
+- The Google Drive connect button sends the coach through Google and back to the API's
+  `/api/drive/connected`, which answers with JSON rather than returning to this app.
+- A browser click-through of the new screens (Drive, analytics, dark mode) is still to do.

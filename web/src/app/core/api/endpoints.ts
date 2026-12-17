@@ -17,4 +17,11 @@ export const api = {
   importPreview: '/api/imports/preview',
   importConfirm: '/api/imports/confirm',
   coachSessions: '/api/coach/workout-sessions',
+  driveConnect: '/api/drive/connect',
+  driveFile: '/api/drive/file',
+  driveSync: '/api/drive/sync',
+  driveStatus: '/api/drive/status',
+  driveSyncRuns: '/api/drive/sync-runs',
+  analyticsWeeklyVolume: '/api/analytics/weekly-volume',
+  analyticsTrends: '/api/analytics/trends',
 } as const;

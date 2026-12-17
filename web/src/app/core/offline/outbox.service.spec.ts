@@ -2,14 +2,17 @@ import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { Me } from '../api/models';
+import { AuthService } from '../auth/auth.service';
 import { OutboxEntry } from './offline.model';
 import { MemoryOutboxStore, OUTBOX_STORE } from './outbox.store';
 import { OutboxService } from './outbox.service';
 import { csrfInterceptor } from '../interceptors/csrf.interceptor';
 
-function entry(id: string, setNumber: number, createdAt: string): OutboxEntry {
+function entry(id: string, setNumber: number, createdAt: string, userId = 'u-1'): OutboxEntry {
   return {
     clientRecordId: id,
+    userId,
     sessionId: 's-1',
     state: 'queued',
     message: null,
@@ -45,6 +48,12 @@ describe('OutboxService', () => {
     });
     service = TestBed.inject(OutboxService);
     backend = TestBed.inject(HttpTestingController);
+    TestBed.inject(AuthService).me.set({
+      id: 'u-1',
+      email: 'a@x.test',
+      displayName: 'A',
+      roles: ['Athlete'],
+    } satisfies Me);
     service.online.set(true);
     // Keep the HTTP client referenced so the injector is created with the testing backend.
     TestBed.inject(HttpClient);
@@ -113,6 +122,19 @@ describe('OutboxService', () => {
       message: 'Set 1 is already recorded for this exercise.',
     });
     expect(service.rejected()).toBe(1);
+  });
+
+  it('leaves another athlete’s sets on the device, unsent and uncounted', async () => {
+    await store.put(entry('mine', 1, '2026-12-20T10:00'));
+    await store.put(entry('theirs', 1, '2026-12-20T10:01', 'u-2'));
+    service.queued.set(0);
+
+    const done = service.flush();
+    await serve([{ ok: true }]);
+    await done;
+
+    expect((await store.all()).map((e) => e.clientRecordId)).toEqual(['theirs']);
+    expect(service.queued()).toBe(0);
   });
 
   it('keeps everything queued when the athlete is signed out', async () => {

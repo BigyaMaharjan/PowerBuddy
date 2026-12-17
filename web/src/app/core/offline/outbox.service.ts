@@ -3,6 +3,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { Subject, firstValueFrom } from 'rxjs';
 import { PerformedSet, SessionDetail, DayDetail } from '../api/models';
 import { WorkoutService } from '../api/workout.service';
+import { AuthService } from '../auth/auth.service';
 import { CachedSession, OutboxEntry } from './offline.model';
 import { OUTBOX_STORE } from './outbox.store';
 
@@ -14,6 +15,7 @@ const RETRY_EVERY_MS = 30_000;
 export class OutboxService {
   private readonly store = inject(OUTBOX_STORE);
   private readonly workouts = inject(WorkoutService);
+  private readonly auth = inject(AuthService);
 
   readonly online = signal(typeof navigator === 'undefined' ? true : navigator.onLine);
   readonly queued = signal(0);
@@ -42,14 +44,14 @@ export class OutboxService {
     void this.refreshCounts().then(() => this.flush());
   }
 
-  async enqueue(entry: OutboxEntry): Promise<void> {
-    await this.store.put(entry);
+  async enqueue(entry: Omit<OutboxEntry, 'userId'>): Promise<void> {
+    await this.store.put({ ...entry, userId: this.currentUserId() });
     await this.refreshCounts();
     void this.flush();
   }
 
   async entriesFor(sessionId: string): Promise<OutboxEntry[]> {
-    return (await this.store.all()).filter((e) => e.sessionId === sessionId);
+    return (await this.mine()).filter((e) => e.sessionId === sessionId);
   }
 
   // The athlete chose to drop a rejected set. The values stay on screen so they can be corrected and saved again.
@@ -79,7 +81,7 @@ export class OutboxService {
 
   private async drain(): Promise<void> {
     if (!this.online()) return;
-    const queued = (await this.store.all()).filter((e) => e.state === 'queued');
+    const queued = (await this.mine()).filter((e) => e.state === 'queued');
     for (const entry of queued) {
       try {
         const set = await firstValueFrom(this.workouts.saveSet(entry.body));
@@ -99,8 +101,18 @@ export class OutboxService {
     await this.refreshCounts();
   }
 
+  // Only the signed-in athlete's sets. Another athlete's sets stay on the device, untouched, until they sign in.
+  private async mine(): Promise<OutboxEntry[]> {
+    const userId = this.currentUserId();
+    return (await this.store.all()).filter((e) => e.userId === userId);
+  }
+
+  private currentUserId(): string {
+    return this.auth.me()?.id ?? '';
+  }
+
   private async refreshCounts(): Promise<void> {
-    const all = await this.store.all();
+    const all = await this.mine();
     this.queued.set(all.filter((e) => e.state === 'queued').length);
     this.rejected.set(all.filter((e) => e.state === 'rejected').length);
   }

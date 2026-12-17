@@ -167,3 +167,45 @@ export interface PerformedSetWrite {
   notes: string | null;
   recordedAt: string | null;
 }
+
+// Google Drive connection for one athlete's workbook (coach only).
+export type SyncStatus = 'Queued' | 'Running' | 'Succeeded' | 'Failed' | 'NoChange';
+export type SyncTrigger = 'Notification' | 'Scheduled' | 'Manual';
+
+export interface SyncRun {
+  id: string;
+  status: SyncStatus;
+  triggerType: SyncTrigger;
+  startedAt: string | null;
+  completedAt: string | null;
+  errorCode: string | null;
+  errorMessage: string | null;
+}
+
+export interface DriveStatus {
+  connected: boolean;
+  revokedAt: string | null;
+  selectedFileName: string | null;
+  lastSuccessfulSyncAt: string | null;
+  lastAttempt: SyncRun | null;
+}
+
+// Analytics rows (src/PowerBuddy.Api/Analytics). Weights are kg; null when nothing was recorded.
+export interface WeeklyVolume {
+  weekStart: string;
+  sets: number;
+  volumeKg: number;
+}
+
+export interface ExerciseTrend {
+  block: string;
+  weekNumber: number;
+  exerciseName: string;
+  sessionId: string;
+  sessionDate: string;
+  prescribedSets: number;
+  prescribedMaxWeightKg: number | null;
+  completedSets: number;
+  performedMaxWeightKg: number | null;
+  performedVolumeKg: number;
+}

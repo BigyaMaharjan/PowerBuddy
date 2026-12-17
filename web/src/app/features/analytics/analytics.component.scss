@@ -1,0 +1,21 @@
+.chart {
+  width: 100%;
+  height: 280px;
+}
+
+.pick {
+  max-width: 320px;
+  margin-bottom: 0.5rem;
+}
+
+details {
+  margin-top: 0.5rem;
+
+  summary {
+    cursor: pointer;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    color: var(--accent);
+  }
+}
