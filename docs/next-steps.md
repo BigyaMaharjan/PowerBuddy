@@ -23,7 +23,7 @@ Kept up to date as work lands. Items are grouped by what they need.
 ## C. Docker
 
 1. Start Docker Desktop, then `docker compose up --build`. Stop the local PostgreSQL first if it uses port 5432.
-2. Confirm the image builds and the API answers on `/health`.
+2. Done: the image builds (`docker build`), and the container answers `/health` with 200 against the local PostgreSQL. Startup logs a "Cannot load library libgssapi_krb5.so.2" line (Npgsql's Kerberos plugin, unused here) and a warning that Data Protection keys have no XML encryptor. Check the encryptor before production.
 3. Push to GitHub and confirm the CI workflow passes (test and image jobs).
 
 ## D. Decisions needed from you
@@ -44,7 +44,7 @@ Kept up to date as work lands. Items are grouped by what they need.
 ## F. Phase 7 (operations)
 
 1. Error monitoring: Serilog writes to the console only. Pick a sink (Seq, Sentry, or Application Insights).
-2. Backup and restore test: run `scripts/backup.sh`, restore into an empty database, and check counts. Back up the Data Protection keys volume with it.
+2. Backup and restore test: partly done. `scripts/backup.sh` wrote a dump and `pg_restore` restored it into `powerbuddy_test` with no errors. Schema and migration history match (23 tables, 3 migrations). Not yet checked with data, because the dev database has no rows; re-run once there is data and compare counts. Still to do: back up the Data Protection keys volume with it.
 3. Move the local development database password from `appsettings.Development.json` into user-secrets.
 4. User acceptance testing with the coach and an athlete.
 
