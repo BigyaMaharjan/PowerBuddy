@@ -24,7 +24,7 @@ Kept up to date as work lands. Items are grouped by what they need.
 
 1. Start Docker Desktop, then `docker compose up --build`. Stop the local PostgreSQL first if it uses port 5432.
 2. Done: the image builds (`docker build`), and the container answers `/health` with 200 against the local PostgreSQL. Startup logs a "Cannot load library libgssapi_krb5.so.2" line (Npgsql's Kerberos plugin, unused here) and a warning that Data Protection keys have no XML encryptor. Check the encryptor before production.
-3. Push to GitHub and confirm the CI workflow passes (test and image jobs).
+3. Done: pushed `develop` (`6d5a5b1`). The CI run passed both the test and image jobs.
 
 ## D. Decisions needed from you
 
