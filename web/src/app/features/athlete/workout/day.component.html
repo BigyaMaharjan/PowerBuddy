@@ -1,6 +1,9 @@
 @if (day(); as d) {
   <p><a routerLink="/athlete">← Back to dashboard</a></p>
   <h1>Day {{ d.dayNumber }}: {{ d.name }}</h1>
+  @if (offlineCopy()) {
+    <p class="muted" role="status">You are offline. Showing the copy saved on this device.</p>
+  }
   @if (d.notes) {
     <p class="muted">{{ d.notes }}</p>
   }

@@ -13,6 +13,12 @@ Angular app for coaches and athletes. Talks to the ASP.NET Core API in `../src/P
 - `npm test`: unit tests (Vitest).
 - `npm run build`: production build with the service worker (PWA).
 
+## Offline reads
+
+The dashboard (program and sessions), the training day and a workout's session are kept on the
+device in IndexedDB. Each copy is keyed by the signed-in user. When the network is down, the copy
+is shown with a note. `ReadCacheService` does the network-first read.
+
 ## Structure (spec section 11)
 
 ```
@@ -42,7 +48,8 @@ Rules that keep it maintainable:
 
 ## Not built yet
 
-- Offline: starting a workout needs a connection; the dashboard and program are not cached.
+- Offline: starting a new workout needs a connection. Each set refers to an exercise id the
+  server creates, so a workout cannot be started on the device yet. A workout already started
+  today opens from the device copy.
 - The Google Drive connect button sends the coach through Google and back to the API's
   `/api/drive/connected`, which answers with JSON rather than returning to this app.
-- A browser click-through of the new screens (Drive, analytics, dark mode) is still to do.
