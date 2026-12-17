@@ -5,11 +5,11 @@ Kept up to date as work lands. Items are grouped by what they need.
 ## A. After PostgreSQL is running
 
 1. Apply migrations: start the API once (migrations run at startup, `Database:MigrateOnStartup`), or run `dotnet ef database update`. The new migration `AddAthleteToDriveFiles` gives existing Drive rows an empty athlete id, so reset the local dev database rather than keep rows from before this change.
-2. Run the database-backed API tests: `dotnet test PowerBuddy.slnx`. Expect the skipped tests to run. Fix what fails.
-3. Check the import paths against the real database:
+2. Done: `dotnet test PowerBuddy.slnx` passes against PostgreSQL with no skips (27 tests). Needs the `powerbuddy_test` and `powerbuddy_api_test` databases, owned by `powerbuddy`.
+3. Done, covered by tests against the real database:
    - a failed import keeps the active program (`ImportServiceTests`);
    - re-importing unchanged content creates no duplicate version;
-   - the analytics SQL (`AnalyticsRepository`) translates and returns rows.
+   - the analytics SQL (`AnalyticsRepository`) translates and returns rows (checked in the workout flow in `ApiTests`).
 4. Check the athlete flows end to end: upload, preview, programs, workout logging, session comparison.
 
 ## B. After Google Cloud is set up
