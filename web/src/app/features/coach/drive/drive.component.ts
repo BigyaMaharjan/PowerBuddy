@@ -21,6 +21,7 @@ import { CoachService } from '../coach.service';
   selector: 'app-athlete-drive',
   imports: [ReactiveFormsModule, RouterLink, DatePipe],
   templateUrl: './drive.component.html',
+  styleUrl: './drive.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DriveComponent {

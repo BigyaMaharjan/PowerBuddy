@@ -1,25 +1,31 @@
-<p><a routerLink="/athlete">← Dashboard</a></p>
+<a class="back" routerLink="/athlete">← Training</a>
 
 @if (session(); as s) {
-  <h1>Workout {{ s.session.sessionDate }}</h1>
-  <p class="muted">
-    Status: {{ s.session.status }}
-    @if (readOnly()) {
-      · finished, read only
-    }
-  </p>
+  <header class="page-header">
+    <div>
+      <h1>Workout</h1>
+      <p class="muted">
+        {{ s.session.sessionDate }} ·
+        @if (readOnly()) {
+          Finished, read only
+        } @else {
+          In progress
+        }
+      </p>
+    </div>
+  </header>
 
   @if (!online()) {
-    <p class="banner" role="status">
+    <p class="notice" data-tone="warn" role="status">
       You are offline. Sets are kept on this device and sent when the connection returns.
     </p>
   } @else if (fromCache()) {
-    <p class="banner" role="status">
+    <p class="notice" data-tone="warn" role="status">
       Showing the copy saved on this device. Sets will be sent when it reconnects.
     </p>
   }
   @if (error(); as message) {
-    <p class="error" role="alert">{{ message }}</p>
+    <p class="notice" data-tone="danger" role="alert">{{ message }}</p>
   }
 
   @for (row of rows(); track row.key; let i = $index) {
@@ -53,7 +59,7 @@
       </header>
 
       @if (messageOf(row); as message) {
-        <p class="error" role="alert">{{ message }}</p>
+        <p class="notice" data-tone="danger" role="alert">{{ message }}</p>
       }
 
       @if (row.target; as t) {
@@ -116,13 +122,13 @@
       } @else if (localPending()) {
         <p class="muted">Finish when every set has reached the server.</p>
       }
-      <button type="button" (click)="finish()" [disabled]="!canFinish()">
+      <button type="button" class="block" (click)="finish()" [disabled]="!canFinish()">
         {{ finishing() ? 'Finishing…' : 'Finish workout' }}
       </button>
     </div>
   }
 } @else if (error(); as message) {
-  <p class="error" role="alert">{{ message }}</p>
+  <p class="notice" data-tone="danger" role="alert">{{ message }}</p>
 } @else {
   <p class="muted">Loading…</p>
 }

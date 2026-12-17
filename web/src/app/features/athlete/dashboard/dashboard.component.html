@@ -1,48 +1,87 @@
-<h1>Your training</h1>
+<header class="page-header">
+  <div>
+    <h1>Hi{{ firstName() ? ', ' + firstName() : '' }}</h1>
+    <p class="muted">
+      @if (version(); as current) {
+        {{ current.sheetName }} · version {{ current.versionNumber }}
+      } @else {
+        Your training shows here once your coach activates a program.
+      }
+    </p>
+  </div>
+</header>
 
 @if (error(); as message) {
-  <p class="error" role="alert">{{ message }}</p>
+  <p class="notice" data-tone="danger" role="alert">{{ message }}</p>
 }
 @if (offlineCopy()) {
-  <p class="muted" role="status">You are offline. Showing the copy saved on this device.</p>
+  <p class="notice" data-tone="warn" role="status">
+    You are offline. Showing the copy saved on this device.
+  </p>
 }
 
+<div class="stats">
+  <div class="stat">
+    <span class="value">{{ sessions().length }}</span>
+    <span class="label">Workouts logged</span>
+  </div>
+  <div class="stat">
+    <span class="value">{{ completed() }}</span>
+    <span class="label">Completed</span>
+  </div>
+  <div class="stat">
+    <span class="value">{{ version()?.weeks?.length ?? 0 }}</span>
+    <span class="label">Weeks in program</span>
+  </div>
+  <div class="stat">
+    <span class="value">{{ dayCount() }}</span>
+    <span class="label">Training days</span>
+  </div>
+</div>
+
 <section class="card" aria-labelledby="program-heading">
-  <h2 id="program-heading">Current program</h2>
+  <div class="card-title">
+    <h2 id="program-heading">Program</h2>
+  </div>
   @if (version() === undefined) {
     <p class="muted">Loading…</p>
   } @else if (version() === null) {
-    <p class="muted">No program is active yet. Your coach needs to import a workbook.</p>
+    <p class="empty">No program is active yet. Your coach needs to import a workbook.</p>
   } @else if (version(); as current) {
-    <p class="muted">{{ current.sheetName }} · version {{ current.versionNumber }}</p>
     @for (week of current.weeks; track week.id) {
       <h3>Week {{ week.weekNumber }}</h3>
-      <ul class="days">
+      <div class="day-grid">
         @for (day of week.days; track day.id) {
-          <li>
-            <a [routerLink]="['/athlete/days', day.id]">
-              Day {{ day.dayNumber }}: {{ day.name }}
-            </a>
+          <a class="day-tile" [routerLink]="['/athlete/days', day.id]">
+            <span class="kicker">Day {{ day.dayNumber }}</span>
+            <span class="day-name">{{ day.name }}</span>
             @if (day.scheduledDate; as date) {
-              <span class="muted">{{ date }}</span>
+              <span class="muted small">{{ date }}</span>
             }
-          </li>
+          </a>
         }
-      </ul>
+      </div>
     }
   }
 </section>
 
 <section class="card" aria-labelledby="sessions-heading">
-  <h2 id="sessions-heading">Workouts</h2>
+  <div class="card-title">
+    <h2 id="sessions-heading">Workouts</h2>
+  </div>
   @if (sessions().length === 0) {
-    <p class="muted">No workouts logged yet.</p>
+    <p class="empty">No workouts logged yet. Start one from a training day.</p>
   } @else {
-    <ul class="days">
+    <ul class="session-list">
       @for (session of sessions(); track session.id) {
         <li>
           <a [routerLink]="['/athlete/sessions', session.id]">{{ session.sessionDate }}</a>
-          <span class="muted">{{ session.status }}</span>
+          <span
+            class="badge"
+            [attr.data-tone]="session.status === 'Completed' ? 'ok' : session.status === 'InProgress' ? 'accent' : null"
+          >
+            {{ session.status === 'NotStarted' ? 'Not started' : session.status === 'InProgress' ? 'In progress' : 'Completed' }}
+          </span>
         </li>
       }
     </ul>

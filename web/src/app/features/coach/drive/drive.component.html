@@ -1,42 +1,67 @@
-<p><a [routerLink]="['/coach/athletes']">← Athletes</a></p>
-<h1>Google Drive workbook</h1>
+<a class="back" routerLink="/coach/athletes">← Athletes</a>
+<header class="page-header">
+  <div>
+    <h1>Google Drive workbook</h1>
+    <p class="muted">Keep this athlete's workbook in sync with the file in your Drive.</p>
+  </div>
+</header>
 
 @if (error(); as message) {
-  <p class="error" role="alert">{{ message }}</p>
+  <p class="notice" data-tone="danger" role="alert">{{ message }}</p>
 }
 
 @if (status(); as s) {
   <section class="card" aria-labelledby="connection-heading">
-    <h2 id="connection-heading">Connection</h2>
+    <div class="card-title">
+      <h2 id="connection-heading">Connection</h2>
+      @if (!s.connected) {
+        <span class="badge">Not connected</span>
+      } @else if (s.revokedAt) {
+        <span class="badge" data-tone="danger">Access revoked</span>
+      } @else {
+        <span class="badge" data-tone="ok">Connected</span>
+      }
+    </div>
+
     @if (!s.connected) {
-      <p>
-        Google Drive is not connected. Connect the coach's Google account, then choose this
-        athlete's workbook.
-      </p>
-      <a [href]="connectUrl">Connect Google Drive</a>
+      <p>Connect the coach's Google account, then choose this athlete's workbook.</p>
+      <div class="actions"><a class="button-link" [href]="connectUrl">Connect Google Drive</a></div>
     } @else if (s.revokedAt) {
-      <p class="error">Google access was revoked. Connect again to keep syncing.</p>
-      <a [href]="connectUrl">Connect Google Drive again</a>
-    } @else {
-      <p class="ok">Connected</p>
-    }
-    <p>Workbook: {{ s.selectedFileName ?? 'none selected' }}</p>
-    <p class="muted">
-      Last successful sync:
-      {{ s.lastSuccessfulSyncAt ? (s.lastSuccessfulSyncAt | date: 'medium') : 'never' }}
-    </p>
-    @if (s.lastAttempt; as a) {
-      <p class="muted">
-        Last attempt: {{ a.status }}
-        @if (a.errorMessage) {
-          · <span class="error">{{ a.errorMessage }}</span>
-        }
+      <p class="notice" data-tone="danger">
+        Google access was revoked. Connect again to keep syncing.
       </p>
+      <div class="actions">
+        <a class="button-link" [href]="connectUrl">Connect Google Drive again</a>
+      </div>
     }
+
+    <dl class="facts">
+      <div>
+        <dt>Workbook</dt>
+        <dd>{{ s.selectedFileName ?? 'None selected' }}</dd>
+      </div>
+      <div>
+        <dt>Last successful sync</dt>
+        <dd>{{ s.lastSuccessfulSyncAt ? (s.lastSuccessfulSyncAt | date: 'medium') : 'Never' }}</dd>
+      </div>
+      @if (s.lastAttempt; as a) {
+        <div>
+          <dt>Last attempt</dt>
+          <dd>
+            {{ a.status }}
+            @if (a.errorMessage) {
+              <span class="error"> · {{ a.errorMessage }}</span>
+            }
+          </dd>
+        </div>
+      }
+    </dl>
   </section>
 
   <section class="card" aria-labelledby="workbook-heading">
-    <h2 id="workbook-heading">Workbook</h2>
+    <div class="card-title">
+      <h2 id="workbook-heading">Workbook</h2>
+    </div>
     <form [formGroup]="form" (ngSubmit)="select()" class="form-row">
       <label>
         Google file ID
@@ -46,22 +71,23 @@
         Use this workbook
       </button>
     </form>
-    <p class="muted">
+    <p class="muted small">
       The file ID is the part of the sheet's address between <code>/d/</code> and
       <code>/edit</code>.
     </p>
 
-    <p>
+    <div class="actions">
       <button
         type="button"
+        class="secondary"
         (click)="sync()"
         [disabled]="busy() || !s.connected || !s.selectedFileName"
       >
         {{ busy() ? 'Working…' : 'Sync now' }}
       </button>
-    </p>
+    </div>
     @if (outcome(); as o) {
-      <p role="status">
+      <p class="notice" data-tone="ok" role="status">
         Sync {{ o.status }}: {{ o.versionsActivated }} version(s) activated,
         {{ o.errors }} error(s), {{ o.warnings }} warning(s).
       </p>
@@ -69,9 +95,11 @@
   </section>
 
   <section class="card" aria-labelledby="runs-heading">
-    <h2 id="runs-heading">Sync history</h2>
+    <div class="card-title">
+      <h2 id="runs-heading">Sync history</h2>
+    </div>
     @if (runs().length === 0) {
-      <p class="muted">No syncs yet.</p>
+      <p class="empty">No syncs yet.</p>
     } @else {
       <table>
         <thead>
@@ -87,7 +115,9 @@
             <tr>
               <td>{{ run.startedAt ? (run.startedAt | date: 'medium') : '—' }}</td>
               <td>{{ run.triggerType }}</td>
-              <td>{{ run.status }}</td>
+              <td>
+                <span class="badge">{{ run.status }}</span>
+              </td>
               <td class="error">{{ run.errorMessage ?? '' }}</td>
             </tr>
           }

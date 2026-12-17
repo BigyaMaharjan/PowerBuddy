@@ -4,18 +4,15 @@
 }
 
 .pick {
-  max-width: 320px;
-  margin-bottom: 0.5rem;
+  min-width: 220px;
+  font-size: 0.85rem;
+}
+
+.small {
+  font-size: 0.9rem;
+  margin: 0 0 0.5rem;
 }
 
 details {
-  margin-top: 0.5rem;
-
-  summary {
-    cursor: pointer;
-    min-height: 44px;
-    display: flex;
-    align-items: center;
-    color: var(--accent);
-  }
+  margin-top: 0.75rem;
 }

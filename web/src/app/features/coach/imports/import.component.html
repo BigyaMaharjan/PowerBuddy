@@ -1,5 +1,10 @@
-<p><a routerLink="/coach/athletes">← Athletes</a></p>
-<h1>Import workbook</h1>
+<a class="back" routerLink="/coach/athletes">← Athletes</a>
+<header class="page-header">
+  <div>
+    <h1>Import workbook</h1>
+    <p class="muted">Preview a coach's workbook first. Nothing changes until you confirm.</p>
+  </div>
+</header>
 
 <section class="card">
   <label>
@@ -12,15 +17,22 @@
     </button>
   </div>
   @if (error(); as message) {
-    <p class="error" role="alert">{{ message }}</p>
+    <p class="notice" data-tone="danger" role="alert">{{ message }}</p>
   }
 </section>
 
 @if (preview(); as p) {
   <section class="card" aria-labelledby="preview-heading">
-    <h2 id="preview-heading">Preview</h2>
+    <div class="card-title">
+      <h2 id="preview-heading">Preview</h2>
+      <span class="badge" [attr.data-tone]="p.canActivate ? 'ok' : 'danger'">
+        {{ p.canActivate ? 'Ready to activate' : 'Has errors' }}
+      </span>
+    </div>
     @if (p.unchanged) {
-      <p class="muted">This workbook matches the active version. Confirming changes nothing.</p>
+      <p class="notice" data-tone="ok">
+        This workbook matches the active version. Confirming changes nothing.
+      </p>
     }
     <table>
       <thead>
@@ -36,19 +48,25 @@
       <tbody>
         @for (sheet of p.sheets; track sheet.sheetName) {
           <tr>
-            <td>{{ sheet.sheetName }}</td>
+            <td>
+              <strong>{{ sheet.sheetName }}</strong>
+            </td>
             <td>{{ sheet.weeks }}</td>
             <td>{{ sheet.days }}</td>
             <td>{{ sheet.exercises }}</td>
             <td>{{ sheet.sets }}</td>
-            <td>{{ sheet.hasErrors ? 'Errors' : 'OK' }}</td>
+            <td>
+              <span class="badge" [attr.data-tone]="sheet.hasErrors ? 'danger' : 'ok'">
+                {{ sheet.hasErrors ? 'Errors' : 'OK' }}
+              </span>
+            </td>
           </tr>
         }
       </tbody>
     </table>
 
     @if (p.issues.length > 0) {
-      <h2>Warnings and errors</h2>
+      <h3>Warnings and errors</h3>
       <ul class="issues">
         @for (issue of p.issues; track $index) {
           <li [attr.data-severity]="issue.severity">
@@ -64,22 +82,27 @@
       </ul>
     }
 
-    @if (p.canActivate) {
-      <button type="button" (click)="confirm()" [disabled]="busy()">
-        {{ busy() ? 'Activating…' : 'Confirm and activate' }}
-      </button>
-    } @else {
-      <p class="error">
-        Fix the errors in the workbook, then preview again. Nothing was activated.
-      </p>
-    }
+    <div class="actions">
+      @if (p.canActivate) {
+        <button type="button" (click)="confirm()" [disabled]="busy()">
+          {{ busy() ? 'Activating…' : 'Confirm and activate' }}
+        </button>
+      } @else {
+        <p class="notice" data-tone="danger">
+          Fix the errors in the workbook, then preview again. Nothing was activated.
+        </p>
+      }
+    </div>
   </section>
 }
 
 @if (outcome(); as result) {
   <section class="card" role="status">
-    <h2>Import {{ result.status === 'NoChange' ? 'unchanged' : 'activated' }}</h2>
-    <p>
+    <div class="card-title">
+      <h2>Import {{ result.status === 'NoChange' ? 'unchanged' : 'activated' }}</h2>
+      <span class="badge" data-tone="ok">{{ result.status }}</span>
+    </div>
+    <p class="muted">
       Versions activated: {{ result.versionsActivated }} · Errors: {{ result.errors }} · Warnings:
       {{ result.warnings }}
     </p>
