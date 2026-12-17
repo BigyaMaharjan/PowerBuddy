@@ -1,23 +1,8 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { api } from '../../core/api/endpoints';
-import { PerformedSet, SessionDetail, SessionSummary } from '../../core/api/models';
-
-export interface SetWrite {
-  clientRecordId: string;
-  performedExerciseId: string;
-  setNumber: number;
-  actualReps: number | null;
-  actualWeightKg: number | null;
-  actualEffort: number | null;
-  effortScale: string | null;
-  completed: boolean;
-  notes: string | null;
-  recordedAt: string | null;
-}
-
-export type SetUpdate = Omit<SetWrite, 'clientRecordId' | 'performedExerciseId' | 'setNumber'>;
+import { api } from './endpoints';
+import { PerformedSet, PerformedSetWrite, SessionDetail, SessionSummary } from './models';
 
 @Injectable({ providedIn: 'root' })
 export class WorkoutService {
@@ -36,13 +21,9 @@ export class WorkoutService {
     return this.http.post<SessionDetail>(api.sessions, { trainingDayId, sessionDate, id: null });
   }
 
-  // The client-generated clientRecordId makes a retry update the same row instead of adding one.
-  saveSet(write: SetWrite): Observable<PerformedSet> {
+  // Upsert by clientRecordId: the first save creates the set, later saves (including queued retries) update it.
+  saveSet(write: PerformedSetWrite): Observable<PerformedSet> {
     return this.http.post<PerformedSet>(api.performedSets, write);
-  }
-
-  updateSet(id: string, update: SetUpdate): Observable<PerformedSet> {
-    return this.http.put<PerformedSet>(api.performedSet(id), update);
   }
 
   complete(sessionId: string): Observable<SessionDetail> {

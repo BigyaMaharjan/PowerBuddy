@@ -2,8 +2,8 @@ import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { VersionDetail, SessionSummary } from '../../../core/api/models';
-import { ProgramService } from '../program.service';
-import { WorkoutService } from '../workout.service';
+import { ProgramService } from '../../../core/api/program.service';
+import { WorkoutService } from '../../../core/api/workout.service';
 
 @Component({
   selector: 'app-athlete-dashboard',

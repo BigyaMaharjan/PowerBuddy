@@ -11,7 +11,11 @@
 
   @if (!online()) {
     <p class="banner" role="status">
-      You are offline. Sets cannot be saved until the connection returns.
+      You are offline. Sets are kept on this device and sent when the connection returns.
+    </p>
+  } @else if (fromCache()) {
+    <p class="banner" role="status">
+      Showing the copy saved on this device. Sets will be sent when it reconnects.
     </p>
   }
   @if (error(); as message) {
@@ -28,6 +32,12 @@
             @case ('saving') {
               Saving…
             }
+            @case ('queued') {
+              Saved on this device, waiting to sync
+            }
+            @case ('rejected') {
+              Not accepted by the server
+            }
             @case ('error') {
               Not saved, try again
             }
@@ -41,6 +51,10 @@
           }
         </span>
       </header>
+
+      @if (messageOf(row); as message) {
+        <p class="error" role="alert">{{ message }}</p>
+      }
 
       @if (row.target; as t) {
         <p class="prescribed">
@@ -82,11 +96,11 @@
           @if (row.target && !readOnly()) {
             <button type="button" class="ghost" (click)="copyTarget(i)">Use target</button>
           }
+          @if (statusOf(row) === 'rejected') {
+            <button type="button" class="ghost" (click)="dismiss(i)">Stop retrying</button>
+          }
           @if (!readOnly()) {
-            <button
-              type="submit"
-              [disabled]="forms.at(i).invalid || !online() || statusOf(row) === 'saving'"
-            >
+            <button type="submit" [disabled]="forms.at(i).invalid || statusOf(row) === 'saving'">
               Save set
             </button>
           }
@@ -98,13 +112,11 @@
   @if (!readOnly()) {
     <div class="finish">
       @if (hasUnsaved()) {
-        <p class="muted">Save or discard your edited sets before finishing.</p>
+        <p class="muted">Save your edited sets before finishing.</p>
+      } @else if (localPending()) {
+        <p class="muted">Finish when every set has reached the server.</p>
       }
-      <button
-        type="button"
-        (click)="finish()"
-        [disabled]="hasUnsaved() || finishing() || !online()"
-      >
+      <button type="button" (click)="finish()" [disabled]="!canFinish()">
         {{ finishing() ? 'Finishing…' : 'Finish workout' }}
       </button>
     </div>

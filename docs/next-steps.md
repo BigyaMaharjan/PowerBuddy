@@ -56,7 +56,9 @@ Kept up to date as work lands. Items are grouped by what they need.
 4. Checked: unit tests (10) and production build pass. The main calls were run against the real API through the dev proxy: sign-in, role checks, import preview and confirm, start, save, retry, update, and finish.
 5. Not yet clicked through in a browser. Do this before Phase 1 sign-off.
 6. Done: CI runs the web tests and production build (`web` job in `ci.yml`).
-7. Not built yet: offline queue and pending-sync states (Phase 6), charts with Apache ECharts (Phases 6-7), dark mode (Phase 7), the coach's Drive connection screens, and an analytics screen.
+7. Done: offline logging (Phase 6). Sets save to an IndexedDB outbox when offline or when a save fails on the network, and sync in order when the connection returns. Each write is an upsert by client id, so a resend is safe. A set the server refuses (e.g. its set number is already recorded) is kept and marked, with a "Stop retrying" action, and is never dropped silently. A session is cached on the device when it is opened, so it can be logged offline. Unit tests cover the outbox rules, and the IndexedDB store is tested on fake IndexedDB.
+8. Not done yet for offline: starting a workout needs a connection (so start it while online first); the dashboard and program are not cached; the queue is not tied to a user, so a shared device could send one athlete's sets under another login (the server rejects them, and they stay marked); no browser test yet.
+9. Not built yet: charts with Apache ECharts (Phases 6-7), dark mode (Phase 7), the coach's Drive connection screens, and an analytics screen.
 
 ## H. Scale
 
