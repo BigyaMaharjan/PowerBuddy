@@ -1,6 +1,6 @@
 {
-  "name": "web",
-  "short_name": "web",
+  "name": "Power Buddy",
+  "short_name": "Power Buddy",
   "display": "standalone",
   "scope": "./",
   "start_url": "./",
@@ -53,5 +53,8 @@
       "type": "image/png",
       "purpose": "maskable any"
     }
-  ]
+  ],
+  "description": "Training log for coaches and athletes",
+  "theme_color": "#1f5fbf",
+  "background_color": "#f6f7f9"
 }
