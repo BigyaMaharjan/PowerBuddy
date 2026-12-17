@@ -46,3 +46,6 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Rendered screenshots (SHOTS=1 flutter test test/screenshots --update-goldens)
+/test/screenshots/out/

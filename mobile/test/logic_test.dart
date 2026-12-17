@@ -6,11 +6,17 @@ void main() {
     final session = {
       'exercises': [
         {
-          'id': 'pe2', 'prescribedExerciseId': 'x2', 'exerciseName': 'Bench', 'sortOrder': 2,
+          'id': 'pe2',
+          'prescribedExerciseId': 'x2',
+          'exerciseName': 'Bench',
+          'sortOrder': 2,
           'sets': <Map<String, dynamic>>[],
         },
         {
-          'id': 'pe1', 'prescribedExerciseId': 'x1', 'exerciseName': 'Squat', 'sortOrder': 1,
+          'id': 'pe1',
+          'prescribedExerciseId': 'x1',
+          'exerciseName': 'Squat',
+          'sortOrder': 1,
           'sets': [
             {'setNumber': 3, 'clientRecordId': 'c3', 'completed': true},
           ],
@@ -19,8 +25,19 @@ void main() {
     };
     final day = {
       'exercises': [
-        {'id': 'x1', 'sets': [{'setNumber': 2}, {'setNumber': 1}]},
-        {'id': 'x2', 'sets': [{'setNumber': 1}]},
+        {
+          'id': 'x1',
+          'sets': [
+            {'setNumber': 2},
+            {'setNumber': 1},
+          ],
+        },
+        {
+          'id': 'x2',
+          'sets': [
+            {'setNumber': 1},
+          ],
+        },
       ],
     };
     var n = 0;
@@ -37,7 +54,15 @@ void main() {
   test('buildSetRows without a day shows only logged sets', () {
     final session = {
       'exercises': [
-        {'id': 'pe', 'prescribedExerciseId': null, 'exerciseName': 'Row', 'sortOrder': 0, 'sets': [{'setNumber': 1, 'clientRecordId': 'c'}]},
+        {
+          'id': 'pe',
+          'prescribedExerciseId': null,
+          'exerciseName': 'Row',
+          'sortOrder': 0,
+          'sets': [
+            {'setNumber': 1, 'clientRecordId': 'c'},
+          ],
+        },
       ],
     };
     expect(buildSetRows(session, null).single.single.clientRecordId, 'c');

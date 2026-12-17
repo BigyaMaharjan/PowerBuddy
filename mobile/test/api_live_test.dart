@@ -18,8 +18,10 @@ void main() {
     expect(api.hasRole('Coach'), isTrue);
 
     final email = 'athlete-${uuidV4().substring(0, 8)}@check.local';
-    final created = await api.post('/api/athletes',
-        body: {'displayName': 'Alex Athlete', 'email': email, 'password': 'AthleteCheck-123'}) as Json;
+    final created = await api.post(
+      '/api/athletes',
+      body: {'displayName': 'Alex Athlete', 'email': email, 'password': 'AthleteCheck-123'},
+    ) as Json;
     expect(created['email'], email);
     expect((await api.get('/api/athletes') as List).any((a) => a['email'] == email), isTrue);
     expect(await api.get('/api/analytics/weekly-volume', {'athleteId': created['id'] as String}), isEmpty);
@@ -56,19 +58,33 @@ void main() {
     final dayId = (((version['weeks'] as List).first as Json)['days'] as List).first['id'] as String;
     final day = await api.get('/api/training-days/$dayId') as Json;
 
-    final detail = await api.post('/api/workout-sessions', body: {'trainingDayId': dayId, 'sessionDate': today()}) as Json;
+    final detail =
+        await api.post('/api/workout-sessions', body: {'trainingDayId': dayId, 'sessionDate': today()}) as Json;
     final id = (detail['session'] as Json)['id'] as String;
-    await api.put('/api/workout-sessions/$id', body: {'startedAt': DateTime.now().toUtc().toIso8601String(), 'sessionNotes': null});
+    await api.put(
+      '/api/workout-sessions/$id',
+      body: {'startedAt': DateTime.now().toUtc().toIso8601String(), 'sessionNotes': null},
+    );
 
     final rows = buildSetRows(detail, day).expand((g) => g).toList();
     expect(rows, isNotEmpty);
     expect(rows.first.target, isNotNull);
     final first = rows.first;
-    Future<Json> save(int reps) async => await api.post('/api/performed-sets', body: {
-          'clientRecordId': first.clientRecordId, 'performedExerciseId': first.performedExerciseId,
-          'setNumber': first.setNumber, 'actualReps': reps, 'actualWeightKg': 100.0, 'actualEffort': 8.0,
-          'effortScale': 'RPE', 'completed': true, 'notes': null, 'recordedAt': null,
-        }) as Json;
+    Future<Json> save(int reps) async => await api.post(
+      '/api/performed-sets',
+      body: {
+        'clientRecordId': first.clientRecordId,
+        'performedExerciseId': first.performedExerciseId,
+        'setNumber': first.setNumber,
+        'actualReps': reps,
+        'actualWeightKg': 100.0,
+        'actualEffort': 8.0,
+        'effortScale': 'RPE',
+        'completed': true,
+        'notes': null,
+        'recordedAt': null,
+      },
+    ) as Json;
     final saved = await save(5);
     expect((await save(6))['id'], saved['id']); // same clientRecordId updates, never duplicates
 

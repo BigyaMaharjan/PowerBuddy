@@ -1,4 +1,4 @@
-﻿import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart';
 
 // Runs [load], shows a spinner, an error with retry, or [builder]. Keeps the old data on screen while reloading.
 class Loader<T extends Object> extends StatefulWidget {
@@ -15,30 +15,32 @@ class _LoaderState<T extends Object> extends State<Loader<T>> {
 
   Future<void> _reload() {
     final next = widget.load();
-    setState(() => _future = next);
+    setState(() {
+      _future = next;
+    });
     return next.then((_) {}, onError: (_) {});
   }
 
   @override
   Widget build(BuildContext context) => FutureBuilder<T>(
-        future: _future,
-        builder: (context, snap) {
-          if (snap.hasError && snap.connectionState == ConnectionState.done) {
-            return MessageView(
-              icon: Icons.cloud_off_rounded,
-              title: 'Could not load',
-              message: '${snap.error}',
-              action: FilledButton.tonalIcon(
-                onPressed: _reload,
-                icon: const Icon(Icons.refresh_rounded),
-                label: const Text('Try again'),
-              ),
-            );
-          }
-          if (!snap.hasData) return const Center(child: CircularProgressIndicator());
-          return widget.builder(context, snap.data as T, _reload);
-        },
-      );
+    future: _future,
+    builder: (context, snap) {
+      if (snap.hasError && snap.connectionState == ConnectionState.done) {
+        return MessageView(
+          icon: Icons.cloud_off_rounded,
+          title: 'Could not load',
+          message: '${snap.error}',
+          action: FilledButton.tonalIcon(
+            onPressed: _reload,
+            icon: const Icon(Icons.refresh_rounded),
+            label: const Text('Try again'),
+          ),
+        );
+      }
+      if (!snap.hasData) return const Center(child: CircularProgressIndicator());
+      return widget.builder(context, snap.data as T, _reload);
+    },
+  );
 }
 
 class MessageView extends StatelessWidget {
@@ -54,21 +56,27 @@ class MessageView extends StatelessWidget {
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(32),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          CircleAvatar(
-            radius: 36,
-            backgroundColor: theme.colorScheme.primaryContainer,
-            child: Icon(icon, size: 36, color: theme.colorScheme.onPrimaryContainer),
-          ),
-          const SizedBox(height: 16),
-          Text(title, style: theme.textTheme.titleLarge, textAlign: TextAlign.center),
-          if (message != null) ...[
-            const SizedBox(height: 8),
-            Text(message!, style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                textAlign: TextAlign.center),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CircleAvatar(
+              radius: 36,
+              backgroundColor: theme.colorScheme.primaryContainer,
+              child: Icon(icon, size: 36, color: theme.colorScheme.onPrimaryContainer),
+            ),
+            const SizedBox(height: 16),
+            Text(title, style: theme.textTheme.titleLarge, textAlign: TextAlign.center),
+            if (message != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                message!,
+                style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                textAlign: TextAlign.center,
+              ),
+            ],
+            if (action != null) ...[const SizedBox(height: 20), action!],
           ],
-          if (action != null) ...[const SizedBox(height: 20), action!],
-        ]),
+        ),
       ),
     );
   }
@@ -83,16 +91,17 @@ class RefreshList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => RefreshIndicator(
-        onRefresh: onRefresh,
-        child: ListView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          padding: EdgeInsets.fromLTRB(16, 8, 16, bottomPadding),
-          children: [
-            for (final child in children)
-              Center(child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 760), child: child)),
-          ],
-        ),
-      );
+    onRefresh: onRefresh,
+    child: ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: EdgeInsets.fromLTRB(16, 8, 16, bottomPadding),
+      children: [
+        for (final child in children)
+          // Full width on phones, a 760 px column on wider screens; children stay left-aligned.
+          Center(child: SizedBox(width: 760, child: child)),
+      ],
+    ),
+  );
 }
 
 class SectionTitle extends StatelessWidget {
@@ -102,15 +111,16 @@ class SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
-        child: Row(children: [
-          Expanded(
-            child: Text(text,
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-          ),
-          ?trailing,
-        ]),
-      );
+    padding: const EdgeInsets.fromLTRB(4, 20, 4, 8),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(text, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+        ),
+        ?trailing,
+      ],
+    ),
+  );
 }
 
 class StatTile extends StatelessWidget {
@@ -126,16 +136,19 @@ class StatTile extends StatelessWidget {
       margin: EdgeInsets.zero,
       child: Padding(
         padding: const EdgeInsets.all(14),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(icon, color: theme.colorScheme.primary),
-          const SizedBox(height: 10),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(value, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
-          ),
-          Text(label, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-        ]),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, color: theme.colorScheme.primary),
+            const SizedBox(height: 10),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(value, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+            ),
+            Text(label, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+          ],
+        ),
       ),
     );
   }
@@ -146,12 +159,11 @@ class StatRow extends StatelessWidget {
   final List<StatTile> tiles;
 
   @override
-  Widget build(BuildContext context) => Row(children: [
-        for (var i = 0; i < tiles.length; i++) ...[
-          if (i > 0) const SizedBox(width: 10),
-          Expanded(child: tiles[i]),
-        ],
-      ]);
+  Widget build(BuildContext context) => Row(
+    children: [
+      for (var i = 0; i < tiles.length; i++) ...[if (i > 0) const SizedBox(width: 10), Expanded(child: tiles[i])],
+    ],
+  );
 }
 
 // Session status as a coloured pill.
@@ -173,7 +185,10 @@ class StatusPill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(99)),
-      child: Text(label, style: Theme.of(context).textTheme.labelSmall?.copyWith(color: fg, fontWeight: FontWeight.w600)),
+      child: Text(
+        label,
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(color: fg, fontWeight: FontWeight.w600),
+      ),
     );
   }
 }
@@ -181,11 +196,13 @@ class StatusPill extends StatelessWidget {
 void showError(BuildContext context, Object error) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(
-      content: Text('$error'),
-      backgroundColor: Theme.of(context).colorScheme.error,
-      behavior: SnackBarBehavior.floating,
-    ));
+    ..showSnackBar(
+      SnackBar(
+        content: Text('$error'),
+        backgroundColor: Theme.of(context).colorScheme.error,
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
 }
 
 void showInfo(BuildContext context, String message) {
@@ -217,19 +234,21 @@ class _AdaptiveNavState extends State<AdaptiveNav> {
     return Scaffold(
       appBar: AppBar(title: Text(widget.titles[_index]), actions: widget.actions),
       body: wide
-          ? Row(children: [
-              NavigationRail(
-                selectedIndex: _index,
-                labelType: NavigationRailLabelType.all,
-                onDestinationSelected: (i) => setState(() => _index = i),
-                destinations: [
-                  for (final d in widget.destinations)
-                    NavigationRailDestination(icon: d.icon, selectedIcon: d.selectedIcon, label: Text(d.label)),
-                ],
-              ),
-              const VerticalDivider(width: 1),
-              Expanded(child: body),
-            ])
+          ? Row(
+              children: [
+                NavigationRail(
+                  selectedIndex: _index,
+                  labelType: NavigationRailLabelType.all,
+                  onDestinationSelected: (i) => setState(() => _index = i),
+                  destinations: [
+                    for (final d in widget.destinations)
+                      NavigationRailDestination(icon: d.icon, selectedIcon: d.selectedIcon, label: Text(d.label)),
+                  ],
+                ),
+                const VerticalDivider(width: 1),
+                Expanded(child: body),
+              ],
+            )
           : body,
       bottomNavigationBar: wide
           ? null

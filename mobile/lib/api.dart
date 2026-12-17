@@ -140,4 +140,5 @@ class Api {
   }
 }
 
-final api = Api();
+// Not final so tests can put a fake in its place.
+Api api = Api();
