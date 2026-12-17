@@ -55,7 +55,8 @@ Kept up to date as work lands. Items are grouped by what they need.
 3. Done: coach athletes (create and list), workbook import (preview, then confirm), and read-only session list.
 4. Checked: unit tests (10) and production build pass. The main calls were run against the real API through the dev proxy: sign-in, role checks, import preview and confirm, start, save, retry, update, and finish.
 5. Not yet clicked through in a browser. Do this before Phase 1 sign-off.
-6. Not built yet: offline queue and pending-sync states (Phase 6), charts with Apache ECharts (Phases 6-7), dark mode (Phase 7), the coach's Drive connection screens, and an analytics screen.
+6. Done: CI runs the web tests and production build (`web` job in `ci.yml`).
+7. Not built yet: offline queue and pending-sync states (Phase 6), charts with Apache ECharts (Phases 6-7), dark mode (Phase 7), the coach's Drive connection screens, and an analytics screen.
 
 ## H. Scale
 
