@@ -137,6 +137,12 @@ public sealed class ApiTests(ApiFixture fixture)
         var completed = await athlete.PostAsync($"/api/workout-sessions/{sessionId}/complete", null);
         Assert.Equal(HttpStatusCode.OK, completed.StatusCode);
         Assert.Equal("Completed", (await completed.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("session").GetProperty("status").GetString());
+
+        // Analytics runs its SQL (AnalyticsRepository) against PostgreSQL. The logged set must come back.
+        var weekly = await athlete.GetFromJsonAsync<JsonElement>("/api/analytics/weekly-volume");
+        Assert.True(weekly.GetArrayLength() > 0);
+        var comparison = await athlete.GetAsync($"/api/analytics/sessions/{sessionId}/comparison");
+        Assert.Equal(HttpStatusCode.OK, comparison.StatusCode);
     }
 
     // Without a Google connection, sync is refused and the callback has no token to store.
