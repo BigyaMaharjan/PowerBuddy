@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { VersionDetail, SessionSummary } from '../../../core/api/models';
+import { ReadCacheService } from '../../../core/offline/read-cache.service';
 import { ProgramService } from '../../../core/api/program.service';
 import { WorkoutService } from '../../../core/api/workout.service';
 
@@ -15,29 +16,34 @@ import { WorkoutService } from '../../../core/api/workout.service';
 export class DashboardComponent {
   private readonly programs = inject(ProgramService);
   private readonly workouts = inject(WorkoutService);
+  private readonly cache = inject(ReadCacheService);
   private readonly destroyRef = inject(DestroyRef);
 
+  protected readonly offlineCopy = signal(false);
   protected readonly version = signal<VersionDetail | null | undefined>(undefined);
   protected readonly sessions = signal<SessionSummary[]>([]);
   protected readonly error = signal<string | null>(null);
 
   constructor() {
-    this.programs
-      .currentVersion()
+    this.cache
+      .read('program', this.programs.currentVersion())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (version) => this.version.set(version),
+        next: ({ value, fromCache }) => {
+          this.version.set(value);
+          if (fromCache) this.offlineCopy.set(true);
+        },
         error: () => this.error.set('Could not load your program.'),
       });
 
-    this.workouts
-      .sessions()
+    this.cache
+      .read('sessions', this.workouts.sessions())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (sessions) =>
-          this.sessions.set(
-            [...sessions].sort((a, b) => b.sessionDate.localeCompare(a.sessionDate)),
-          ),
+        next: ({ value, fromCache }) => {
+          this.sessions.set([...value].sort((a, b) => b.sessionDate.localeCompare(a.sessionDate)));
+          if (fromCache) this.offlineCopy.set(true);
+        },
         error: () => this.error.set('Could not load your workouts.'),
       });
   }

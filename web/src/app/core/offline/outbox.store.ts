@@ -8,14 +8,17 @@ export interface OutboxStore {
   delete(clientRecordId: string): Promise<void>;
   putSession(cached: CachedSession): Promise<void>;
   getSession(sessionId: string): Promise<CachedSession | null>;
+  putRead(key: string, value: unknown): Promise<void>;
+  getRead<T>(key: string): Promise<{ value: T } | null>;
 }
 
 export const OUTBOX_STORE = new InjectionToken<OutboxStore>('OUTBOX_STORE');
 
 const DEFAULT_DB_NAME = 'power-buddy';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const OUTBOX = 'outbox';
 const SESSIONS = 'sessions';
+const READS = 'reads';
 
 export class IndexedDbOutboxStore implements OutboxStore {
   private db?: Promise<IDBDatabase>;
@@ -27,8 +30,12 @@ export class IndexedDbOutboxStore implements OutboxStore {
       const request = indexedDB.open(this.dbName, DB_VERSION);
       request.onupgradeneeded = () => {
         const db = request.result;
-        db.createObjectStore(OUTBOX, { keyPath: 'clientRecordId' });
-        db.createObjectStore(SESSIONS, { keyPath: 'sessionId' });
+        // Version 2 added READS; existing stores from version 1 are kept.
+        if (!db.objectStoreNames.contains(OUTBOX))
+          db.createObjectStore(OUTBOX, { keyPath: 'clientRecordId' });
+        if (!db.objectStoreNames.contains(SESSIONS))
+          db.createObjectStore(SESSIONS, { keyPath: 'sessionId' });
+        if (!db.objectStoreNames.contains(READS)) db.createObjectStore(READS, { keyPath: 'key' });
       };
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);
@@ -74,11 +81,23 @@ export class IndexedDbOutboxStore implements OutboxStore {
     );
     return found ?? null;
   }
+
+  async putRead(key: string, value: unknown): Promise<void> {
+    await this.run(READS, 'readwrite', (s) => s.put({ key, value }));
+  }
+
+  async getRead<T>(key: string): Promise<{ value: T } | null> {
+    const found = await this.run<{ key: string; value: T } | undefined>(READS, 'readonly', (s) =>
+      s.get(key),
+    );
+    return found ? { value: found.value } : null;
+  }
 }
 
 export class MemoryOutboxStore implements OutboxStore {
   private readonly entries = new Map<string, OutboxEntry>();
   private readonly sessions = new Map<string, CachedSession>();
+  private readonly reads = new Map<string, unknown>();
 
   async all(): Promise<OutboxEntry[]> {
     return [...this.entries.values()].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
@@ -98,5 +117,13 @@ export class MemoryOutboxStore implements OutboxStore {
 
   async getSession(sessionId: string): Promise<CachedSession | null> {
     return this.sessions.get(sessionId) ?? null;
+  }
+
+  async putRead(key: string, value: unknown): Promise<void> {
+    this.reads.set(key, value);
+  }
+
+  async getRead<T>(key: string): Promise<{ value: T } | null> {
+    return this.reads.has(key) ? { value: this.reads.get(key) as T } : null;
   }
 }

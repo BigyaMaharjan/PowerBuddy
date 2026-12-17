@@ -3,6 +3,9 @@
 @if (error(); as message) {
   <p class="error" role="alert">{{ message }}</p>
 }
+@if (offlineCopy()) {
+  <p class="muted" role="status">You are offline. Showing the copy saved on this device.</p>
+}
 
 <section class="card" aria-labelledby="program-heading">
   <h2 id="program-heading">Current program</h2>
