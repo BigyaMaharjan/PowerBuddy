@@ -43,14 +43,8 @@ class _LoginScreenState extends State<LoginScreen> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     return Scaffold(
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [scheme.primaryContainer, scheme.surface, scheme.surface],
-          ),
-        ),
+      body: Material(
+        color: scheme.surface,
         child: SafeArea(
           child: Center(
             child: SingleChildScrollView(
@@ -63,48 +57,43 @@ class _LoginScreenState extends State<LoginScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Container(
-                          width: 84,
-                          height: 84,
-                          alignment: Alignment.center,
-                          margin: const EdgeInsets.only(bottom: 20),
-                          decoration: BoxDecoration(
-                            color: scheme.primary,
-                            borderRadius: BorderRadius.circular(26),
-                            boxShadow: [
-                              BoxShadow(
-                                color: scheme.primary.withValues(alpha: 0.35),
-                                blurRadius: 24,
-                                offset: const Offset(0, 10),
+                        Row(
+                          children: [
+                            // The mark: a competition plate seen face on, one flat colour.
+                            Container(
+                              width: 28,
+                              height: 28,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(color: scheme.primary, shape: BoxShape.circle),
+                              child: Container(
+                                width: 8,
+                                height: 8,
+                                decoration: BoxDecoration(color: scheme.surface, shape: BoxShape.circle),
                               ),
-                            ],
-                          ),
-                          child: Icon(Icons.fitness_center_rounded, size: 44, color: scheme.onPrimary),
+                            ),
+                            const SizedBox(width: 12),
+                            Text('Power Buddy', style: theme.textTheme.titleMedium?.copyWith(fontSize: 18)),
+                          ],
                         ),
+                        const SizedBox(height: 48),
+                        Text('Sign in', style: theme.textTheme.headlineMedium),
+                        const SizedBox(height: 8),
                         Text(
-                          'Power Buddy',
-                          textAlign: TextAlign.center,
-                          style: theme.textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          'Train the plan. Log every set.',
-                          textAlign: TextAlign.center,
+                          "Your coach's program, ready to log set by set",
                           style: theme.textTheme.bodyLarge?.copyWith(color: scheme.onSurfaceVariant),
                         ),
-                        const SizedBox(height: 32),
-                        TextFormField(
+                        const SizedBox(height: 32),                        TextFormField(
                           controller: _email,
                           keyboardType: TextInputType.emailAddress,
                           autofillHints: const [AutofillHints.email],
                           textInputAction: TextInputAction.next,
                           decoration: const InputDecoration(
                             labelText: 'Email',
-                            prefixIcon: Icon(Icons.mail_outline_rounded),
+                            prefixIcon: Icon(Icons.mail_outline),
                           ),
                           validator: (v) => (v == null || !v.contains('@')) ? 'Enter your email' : null,
                         ),
-                        const SizedBox(height: 14),
+                        const SizedBox(height: 12),
                         TextFormField(
                           controller: _password,
                           obscureText: _hidden,
@@ -113,10 +102,10 @@ class _LoginScreenState extends State<LoginScreen> {
                           onFieldSubmitted: (_) => _submit(),
                           decoration: InputDecoration(
                             labelText: 'Password',
-                            prefixIcon: const Icon(Icons.lock_outline_rounded),
+                            prefixIcon: const Icon(Icons.lock_outline),
                             suffixIcon: IconButton(
                               tooltip: _hidden ? 'Show password' : 'Hide password',
-                              icon: Icon(_hidden ? Icons.visibility_rounded : Icons.visibility_off_rounded),
+                              icon: Icon(_hidden ? Icons.visibility_outlined : Icons.visibility_off_outlined),
                               onPressed: () => setState(() => _hidden = !_hidden),
                             ),
                           ),
