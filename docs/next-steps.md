@@ -4,7 +4,7 @@ Kept up to date as work lands. Items are grouped by what they need.
 
 ## A. After PostgreSQL is running
 
-1. Apply migrations: start the API once (migrations run at startup, `Database:MigrateOnStartup`), or run `dotnet ef database update`. The new migration `AddAthleteToDriveFiles` gives existing Drive rows an empty athlete id, so reset the local dev database rather than keep rows from before this change.
+1. Done: all three migrations (`InitialSchema`, `AddIdentity`, `AddAthleteToDriveFiles`) are applied to the local `powerbuddy` database, and `dotnet ef database update` reports nothing pending. `drive_files` has no rows, so no reset was needed.
 2. Done: `dotnet test PowerBuddy.slnx` passes against PostgreSQL with no skips (27 tests). Needs the `powerbuddy_test` and `powerbuddy_api_test` databases, owned by `powerbuddy`.
 3. Done, covered by tests against the real database:
    - a failed import keeps the active program (`ImportServiceTests`);
