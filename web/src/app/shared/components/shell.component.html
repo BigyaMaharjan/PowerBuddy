@@ -5,6 +5,7 @@
       <a routerLink="/athlete" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }"
         >Dashboard</a
       >
+      <a routerLink="/athlete/analytics" routerLinkActive="active">Analytics</a>
     }
     @if (auth.hasRole('Coach')) {
       <a routerLink="/coach/athletes" routerLinkActive="active">Athletes</a>
