@@ -17,6 +17,16 @@
   </div>
 </header>
 
+@if (outbox.rejected() > 0) {
+  <p class="sync attention" role="alert">
+    {{ outbox.rejected() }} set(s) need attention: open the workout to see why.
+  </p>
+} @else if (outbox.queued() > 0) {
+  <p class="sync" role="status">
+    {{ outbox.queued() }} set(s) waiting to sync{{ outbox.online() ? '' : ' (offline)' }}.
+  </p>
+}
+
 <main class="shell-main">
   <router-outlet />
 </main>

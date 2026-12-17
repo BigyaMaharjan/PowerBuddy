@@ -12,8 +12,8 @@ import { switchMap } from 'rxjs';
 import { DayDetail } from '../../../core/api/models';
 import { localDate } from '../../../shared/utils/dates';
 import { repsLabel } from '../../../shared/utils/format';
-import { ProgramService } from '../program.service';
-import { WorkoutService } from '../workout.service';
+import { ProgramService } from '../../../core/api/program.service';
+import { WorkoutService } from '../../../core/api/workout.service';
 
 // The prescribed day. Starting a workout records it against today's date.
 @Component({

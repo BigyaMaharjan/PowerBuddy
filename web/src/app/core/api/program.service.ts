@@ -1,8 +1,8 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map, of, switchMap } from 'rxjs';
-import { api } from '../../core/api/endpoints';
-import { DayDetail, Program, VersionDetail } from '../../core/api/models';
+import { api } from './endpoints';
+import { DayDetail, Program, VersionDetail } from './models';
 
 @Injectable({ providedIn: 'root' })
 export class ProgramService {

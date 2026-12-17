@@ -153,3 +153,17 @@ export interface ImportOutcome {
   errors: number;
   warnings: number;
 }
+
+// Body of POST /api/performed-sets. The client id makes the write idempotent (see WorkoutService.saveSet).
+export interface PerformedSetWrite {
+  clientRecordId: string;
+  performedExerciseId: string;
+  setNumber: number;
+  actualReps: number | null;
+  actualWeightKg: number | null;
+  actualEffort: number | null;
+  effortScale: string | null;
+  completed: boolean;
+  notes: string | null;
+  recordedAt: string | null;
+}

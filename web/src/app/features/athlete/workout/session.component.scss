@@ -24,8 +24,13 @@
   font-size: 0.85rem;
   color: var(--text-muted);
 
-  &[data-status='error'] {
+  &[data-status='error'],
+  &[data-status='rejected'] {
     color: var(--danger);
+  }
+
+  &[data-status='queued'] {
+    color: var(--accent);
   }
 }
 
