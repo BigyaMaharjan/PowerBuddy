@@ -48,18 +48,9 @@ Kept up to date as work lands. Items are grouped by what they need.
 3. Done: the dev connection string is in user-secrets (`ConnectionStrings:Default`), not in `appsettings.Development.json`. Left as they are: the password in `docker-compose.yml`, `ci.yml`, and the test fixtures' fallback strings. These are throwaway local/CI values.
 4. User acceptance testing with the coach and an athlete.
 
-## G. Front end (Angular, in `web/`)
+## G. Front end
 
-1. Done: Angular 22 app with a PWA shell (service worker and manifest). Sign-in, role-based routes (athlete and coach), and cookie sessions with CSRF. Architecture is in `web/README.md`.
-2. Done: athlete dashboard, training day, and workout session with set logging. Each set saves on its own, and a client id makes retries safe. Nothing is prefilled with prescribed values. Unsaved sets block finishing and warn on leaving.
-3. Done: coach athletes (create and list), workbook import (preview, then confirm), and read-only session list.
-4. Checked: unit tests (10) and production build pass. The main calls were run against the real API through the dev proxy: sign-in, role checks, import preview and confirm, start, save, retry, update, and finish.
-5. Not yet clicked through in a browser. Do this before Phase 1 sign-off.
-6. Done: CI runs the web tests and production build (`web` job in `ci.yml`).
-7. Done: offline logging (Phase 6). Sets save to an IndexedDB outbox when offline or when a save fails on the network, and sync in order when the connection returns. Each write is an upsert by client id, so a resend is safe. A set the server refuses (e.g. its set number is already recorded) is kept and marked, with a "Stop retrying" action, and is never dropped silently. A session is cached on the device when it is opened, so it can be logged offline. Unit tests cover the outbox rules, and the IndexedDB store is tested on fake IndexedDB.
-8. Done: the dashboard (program and sessions), each training day, and each workout are kept on the device, per user, and shown with a note when offline. A workout already started today opens offline. Not done: starting a new workout offline (each set needs a server-created exercise id). Done: the queue is per user. Each queued set records its athlete, and a device sends and counts only the signed-in athlete's sets. Sets from before this change have no athlete and are not sent; they stay in the device's store.
-9. Done: charts with Apache ECharts on an analytics screen (athlete: `/athlete/analytics`; coach: `/coach/athletes/:id/analytics`). Weekly volume, and prescribed versus performed top weight per exercise, each with a table. Dark mode follows the device setting. The coach's Google Drive screen (`/coach/athletes/:id/drive`) connects, selects the workbook by Google file ID, syncs now, and shows the sync history.
-10. Done: browser check against the local API (dotnet run, PostgreSQL). The workbook imports, the athlete's analytics and the coach's analytics render, the Drive screen renders, dark mode renders, and the offline dashboard and day show the device copy. Open issue: starting a workout twice for the same day creates a second session (the server does not check for an existing one).
+Removed. The Angular app in `web/` was deleted on the owner's instruction, and the CI `web` job went with it. The app is still in git history (last commit before removal: `80c5ce8`). The replacement UI is not decided.
 
 ## H. Scale
 
