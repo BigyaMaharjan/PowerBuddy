@@ -39,7 +39,7 @@ Kept up to date as work lands. Items are grouped by what they need.
 
 1. Configurable range mapping. Only sheet names are configurable today.
 2. Done: preview returns a `previewToken`, and `POST /api/imports/confirm?athleteId=&previewToken=` activates exactly the previewed bytes. A token works once, only for the coach who previewed it, and expires after 15 minutes. Tokens live in this instance's memory, so they need the database when there are several instances (H.2).
-3. Prescribed-versus-performed trends across sessions. Per-session comparison exists.
+3. Done: prescribed-versus-performed trends, grouped block (training sheet) -> week -> exercise. `GET /api/analytics/trends` returns one row per exercise per session: prescribed set count and top target weight, completed set count, top completed weight, and volume (completed sets only). Logged sets that have no prescription are not included. Not yet on the front end (charts come later).
 
 ## F. Phase 7 (operations)
 

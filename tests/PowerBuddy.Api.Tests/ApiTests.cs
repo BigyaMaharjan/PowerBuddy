@@ -143,6 +143,13 @@ public sealed class ApiTests(ApiFixture fixture)
         Assert.True(weekly.GetArrayLength() > 0);
         var comparison = await athlete.GetAsync($"/api/analytics/sessions/{sessionId}/comparison");
         Assert.Equal(HttpStatusCode.OK, comparison.StatusCode);
+
+        // The trend row for the logged exercise: block and week come from the pinned version, the completed set is counted.
+        var trends = (await athlete.GetFromJsonAsync<JsonElement[]>("/api/analytics/trends"))!;
+        var trend = Assert.Single(trends, t => t.GetProperty("sessionId").GetGuid() == sessionId);
+        Assert.True(trend.GetProperty("prescribedSets").GetInt32() > 0);
+        Assert.Equal(1, trend.GetProperty("completedSets").GetInt32());
+        Assert.Equal(100m, trend.GetProperty("performedMaxWeightKg").GetDecimal());
     }
 
     // Without a Google connection, sync is refused and the callback has no token to store.

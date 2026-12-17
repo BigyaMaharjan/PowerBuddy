@@ -106,6 +106,39 @@ public sealed class AnalyticsService(IAnalyticsRepository analytics, ILogger<Ana
         return Math.Ceiling(weightKg / denominator / 2.5m) * 2.5m;
     }
 
+    // Block (training sheet) -> week -> exercise, then by session date. Only completed sets count as performed.
+    public Task<IList<ExerciseTrend>> ExerciseTrendsAsync(Caller caller, Guid? athleteId, CancellationToken ct) =>
+        ServiceCall.RunAsync<IList<ExerciseTrend>>(log, ServiceName, async () =>
+        {
+            var target = athleteId ?? caller.Id;
+            if (!caller.CanView(target)) throw AppException.NotFound();
+            var source = await analytics.LoadTrendSourceAsync(target, ct);
+
+            var prescribedByExercise = source.Prescribed
+                .GroupBy(p => p.PrescribedExerciseId)
+                .ToDictionary(g => g.Key, g => g.ToList());
+
+            return source.Performed
+                .GroupBy(p => (p.SessionId, p.PrescribedExerciseId))
+                .Select(g =>
+                {
+                    var first = g.First();
+                    var prescribed = prescribedByExercise.GetValueOrDefault(first.PrescribedExerciseId) ?? [];
+                    var completed = g.Where(p => p.SetNumber is not null && p.Completed).ToList();
+                    var measured = completed.Where(p => p.WeightKg is not null && p.Reps is not null).ToList();
+                    return new ExerciseTrend(
+                        first.Block, first.WeekNumber, first.ExerciseName, first.SessionId, first.SessionDate,
+                        prescribed.Count, prescribed.Max(p => p.TargetWeightKg),
+                        completed.Count, measured.Max(p => p.WeightKg),
+                        measured.Sum(p => p.WeightKg!.Value * p.Reps!.Value));
+                })
+                .OrderBy(t => t.Block, StringComparer.Ordinal)
+                .ThenBy(t => t.WeekNumber)
+                .ThenBy(t => t.ExerciseName, StringComparer.OrdinalIgnoreCase)
+                .ThenBy(t => t.SessionDate)
+                .ToList();
+        });
+
     private async Task<List<MeasuredSet>> LoadAsync(Caller caller, Guid? athleteId, CancellationToken ct)
     {
         var target = athleteId ?? caller.Id;
