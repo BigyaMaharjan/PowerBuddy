@@ -1,3 +1,5 @@
+using Hangfire;
+using Hangfire.PostgreSql;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -74,7 +76,13 @@ builder.Services.AddScoped<IDriveRepository, DriveRepository>();
 builder.Services.AddScoped<IDriveGateway, GoogleDriveGateway>();
 builder.Services.AddScoped<IDriveSyncService, DriveSyncService>();
 builder.Services.AddScoped<IAthleteService, AthleteService>();
-builder.Services.AddHostedService<DriveReconciliationService>();
+// Hangfire keeps its jobs in the app's PostgreSQL database (its own "hangfire" schema). The connection string is
+// read when storage is first used, so test hosts that override it are honoured.
+builder.Services.AddHangfire((sp, cfg) => cfg.UsePostgreSqlStorage(o =>
+    o.UseNpgsqlConnection(sp.GetRequiredService<IConfiguration>().GetConnectionString("Default"))));
+// One worker: the only job is the Drive sync, and imports already run one at a time.
+builder.Services.AddHangfireServer(o => o.WorkerCount = 1);
+builder.Services.AddTransient<DriveSyncJob>();
 builder.Services.AddScoped<IAnalyticsRepository, AnalyticsRepository>();
 builder.Services.AddScoped<IAnalyticsService, AnalyticsService>();
 
@@ -170,6 +178,8 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+// Job history, failures and "trigger now". Coaches only; the cookie sign-in guards it like any other endpoint.
+app.MapHangfireDashboard("/hangfire", new DashboardOptions { Authorization = [] }).RequireAuthorization(Roles.Coach);
 app.MapGet("/health", () => Results.Ok(new { status = "ok" }));
 
 // Brings the schema up to date before the first request. Safe to repeat: applied migrations are skipped.
@@ -178,6 +188,10 @@ if (app.Configuration.GetValue("Database:MigrateOnStartup", true))
     using var scope = app.Services.CreateScope();
     await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.MigrateAsync();
 }
+
+// How soon a coach's workbook edit reaches the athlete. Cron, UTC. Default: every 15 minutes.
+app.Services.GetRequiredService<IRecurringJobManager>().AddOrUpdate<DriveSyncJob>(
+    DriveSyncJob.Id, j => j.RunAsync(CancellationToken.None), app.Configuration["Drive:SyncCron"] ?? "*/15 * * * *");
 
 app.Run();
 
