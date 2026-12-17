@@ -45,7 +45,7 @@ Kept up to date as work lands. Items are grouped by what they need.
 
 1. Error monitoring: Serilog writes to the console only. Pick a sink (Seq, Sentry, or Application Insights).
 2. Backup and restore test: partly done. `scripts/backup.sh` wrote a dump and `pg_restore` restored it into `powerbuddy_test` with no errors. Schema and migration history match (23 tables, 3 migrations). Not yet checked with data, because the dev database has no rows; re-run once there is data and compare counts. Still to do: back up the Data Protection keys volume with it.
-3. Move the local development database password from `appsettings.Development.json` into user-secrets.
+3. Done: the dev connection string is in user-secrets (`ConnectionStrings:Default`), not in `appsettings.Development.json`. Left as they are: the password in `docker-compose.yml`, `ci.yml`, and the test fixtures' fallback strings. These are throwaway local/CI values.
 4. User acceptance testing with the coach and an athlete.
 
 ## G. Front end (not started)
