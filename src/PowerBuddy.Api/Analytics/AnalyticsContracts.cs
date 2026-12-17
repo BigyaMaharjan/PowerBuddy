@@ -35,3 +35,18 @@ public sealed record PerformedRow(
 public sealed record PrescribedRow(
     Guid PrescribedExerciseId, string ExerciseName, int SetNumber, int? RepsMin, int? RepsMax, decimal? WeightKg,
     decimal? Effort, string? EffortScale);
+
+// Prescribed versus performed for one exercise in one session. Block is the training sheet, week is the training week in it.
+// Only completed sets count as performed. Prescribed sets are the sets the coach wrote for that exercise.
+public sealed record ExerciseTrend(
+    string Block, int WeekNumber, string ExerciseName, Guid SessionId, DateOnly SessionDate,
+    int PrescribedSets, decimal? PrescribedMaxWeightKg, int CompletedSets, decimal? PerformedMaxWeightKg, decimal PerformedVolumeKg);
+
+// Read-side rows for the trend query. Performed is null-safe: an exercise with no logged set has a null SetNumber.
+public sealed record TrendPerformed(
+    Guid SessionId, DateOnly SessionDate, string Block, int WeekNumber, Guid PrescribedExerciseId, string ExerciseName,
+    int? SetNumber, int? Reps, decimal? WeightKg, bool Completed);
+
+public sealed record TrendPrescribed(Guid PrescribedExerciseId, decimal? TargetWeightKg);
+
+public sealed record TrendSource(IList<TrendPerformed> Performed, IList<TrendPrescribed> Prescribed);

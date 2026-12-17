@@ -31,6 +31,11 @@ public sealed class AnalyticsController(IAnalyticsService analytics) : Controlle
     public async Task<IActionResult> OneRepMaxEstimates([FromQuery, Required] string exercise, [FromQuery] Guid? athleteId, CancellationToken ct) =>
         Ok(await analytics.OneRepMaxEstimatesAsync(Caller.From(User), exercise, athleteId, ct));
 
+    // Block (sheet) -> week -> exercise, one row per exercise per session.
+    [HttpGet("trends")]
+    public async Task<IActionResult> Trends([FromQuery] Guid? athleteId, CancellationToken ct) =>
+        Ok(await analytics.ExerciseTrendsAsync(Caller.From(User), athleteId, ct));
+
     [HttpGet("sessions/{sessionId:guid}/comparison")]
     public async Task<IActionResult> SessionComparison(Guid sessionId, CancellationToken ct) =>
         Ok(await analytics.SessionComparisonAsync(Caller.From(User), sessionId, ct));

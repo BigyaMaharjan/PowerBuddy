@@ -9,10 +9,12 @@ namespace PowerBuddy.Api.Tests;
 // Pure logic over a stub repository, so these run without PostgreSQL.
 public class AnalyticsServiceTests
 {
-    private sealed class StubRepository(List<MeasuredSet> sets, SessionData? session = null) : IAnalyticsRepository
+    private sealed class StubRepository(List<MeasuredSet> sets, SessionData? session = null, TrendSource? trends = null) : IAnalyticsRepository
     {
         public Task<List<MeasuredSet>> ListMeasuredSetsAsync(Guid athleteId, CancellationToken ct) => Task.FromResult(sets);
         public Task<SessionData?> LoadSessionAsync(Guid sessionId, CancellationToken ct) => Task.FromResult(session);
+        public Task<TrendSource> LoadTrendSourceAsync(Guid athleteId, CancellationToken ct) =>
+            Task.FromResult(trends ?? new TrendSource([], []));
     }
 
     private static readonly Guid Athlete = Guid.NewGuid();
@@ -124,5 +126,54 @@ public class AnalyticsServiceTests
             r => { Assert.Equal("Squat", r.ExerciseName); Assert.NotNull(r.Performed); Assert.True(r.Performed!.Completed); },
             r => { Assert.Equal(2, r.SetNumber); Assert.NotNull(r.Prescribed); Assert.Null(r.Performed); },
             r => { Assert.Equal("Bonus", r.ExerciseName); Assert.Null(r.Prescribed); Assert.NotNull(r.Performed); });
+    }
+
+    [Fact]
+    public async Task Trends_group_by_block_then_week_then_exercise_and_compare_prescription_with_completed_sets()
+    {
+        var squat = Guid.NewGuid();
+        var bench = Guid.NewGuid();
+        var source = new TrendSource(
+            Performed:
+            [
+                // Squat, BUILD week 1, session 1: one completed set and one not completed.
+                new TrendPerformed(Guid.Parse("00000000-0000-0000-0000-000000000001"), new DateOnly(2026, 12, 1), "BUILD", 1, squat, "Squat", 1, 5, 100m, true),
+                new TrendPerformed(Guid.Parse("00000000-0000-0000-0000-000000000001"), new DateOnly(2026, 12, 1), "BUILD", 1, squat, "Squat", 2, 5, 100m, false),
+                // Squat, same week, session 2: a heavier completed set.
+                new TrendPerformed(Guid.Parse("00000000-0000-0000-0000-000000000002"), new DateOnly(2026, 12, 8), "BUILD", 1, squat, "Squat", 1, 5, 105m, true),
+                // Bench, RESET week 2, session 1: no set logged at all.
+                new TrendPerformed(Guid.Parse("00000000-0000-0000-0000-000000000003"), new DateOnly(2026, 12, 2), "RESET", 2, bench, "Bench", null, null, null, false),
+            ],
+            Prescribed:
+            [
+                new TrendPrescribed(squat, 110m),
+                new TrendPrescribed(squat, 112.5m),
+                new TrendPrescribed(squat, null),
+                new TrendPrescribed(bench, 60m),
+            ]);
+        var service = new AnalyticsService(new StubRepository([], null, source), NullLogger<AnalyticsService>.Instance);
+
+        var trends = await service.ExerciseTrendsAsync(AthleteCaller, null, default);
+
+        Assert.Collection(trends,
+            t => { Assert.Equal("BUILD", t.Block); Assert.Equal("Squat", t.ExerciseName); Assert.Equal(new DateOnly(2026, 12, 1), t.SessionDate);
+                   Assert.Equal(3, t.PrescribedSets); Assert.Equal(112.5m, t.PrescribedMaxWeightKg);
+                   Assert.Equal(1, t.CompletedSets); Assert.Equal(100m, t.PerformedMaxWeightKg); Assert.Equal(500m, t.PerformedVolumeKg); },
+            t => { Assert.Equal("BUILD", t.Block); Assert.Equal(new DateOnly(2026, 12, 8), t.SessionDate);
+                   Assert.Equal(105m, t.PerformedMaxWeightKg); Assert.Equal(525m, t.PerformedVolumeKg); },
+            t => { Assert.Equal("RESET", t.Block); Assert.Equal(2, t.WeekNumber); Assert.Equal("Bench", t.ExerciseName);
+                   Assert.Equal(1, t.PrescribedSets); Assert.Equal(60m, t.PrescribedMaxWeightKg);
+                   Assert.Equal(0, t.CompletedSets); Assert.Null(t.PerformedMaxWeightKg); Assert.Equal(0m, t.PerformedVolumeKg); });
+    }
+
+    [Fact]
+    public async Task An_athlete_cannot_read_another_athletes_trends()
+    {
+        var service = new AnalyticsService(new StubRepository([]), NullLogger<AnalyticsService>.Instance);
+        var other = new Caller(Guid.NewGuid(), false);
+
+        var ex = await Assert.ThrowsAsync<AppException>(() => service.ExerciseTrendsAsync(other, Athlete, default));
+
+        Assert.Equal(404, ex.StatusCode);
     }
 }
