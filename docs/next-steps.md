@@ -1,4 +1,4 @@
-﻿# Power Buddy: next steps
+# Power Buddy: next steps
 
 Kept up to date as work lands. Items are grouped by what they need.
 

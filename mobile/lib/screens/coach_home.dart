@@ -1,4 +1,4 @@
-﻿import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../api.dart';
 import '../logic.dart';
@@ -12,14 +12,18 @@ class CoachHome extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const AdaptiveNav(
-        titles: ['Athletes', 'Recent workouts'],
-        actions: [AccountButton(), SizedBox(width: 8)],
-        destinations: [
-          NavigationDestination(icon: Icon(Icons.groups_outlined), selectedIcon: Icon(Icons.groups), label: 'Athletes'),
-          NavigationDestination(icon: Icon(Icons.fact_check_outlined), selectedIcon: Icon(Icons.fact_check), label: 'Workouts'),
-        ],
-        pages: [AthletesTab(), CoachSessionsTab()],
-      );
+    titles: ['Athletes', 'Recent workouts'],
+    actions: [AccountButton(), SizedBox(width: 8)],
+    destinations: [
+      NavigationDestination(icon: Icon(Icons.groups_outlined), selectedIcon: Icon(Icons.groups), label: 'Athletes'),
+      NavigationDestination(
+        icon: Icon(Icons.fact_check_outlined),
+        selectedIcon: Icon(Icons.fact_check),
+        label: 'Workouts',
+      ),
+    ],
+    pages: [AthletesTab(), CoachSessionsTab()],
+  );
 }
 
 Future<List<Json>> _athletes() async => ((await api.get('/api/athletes')) as List).cast<Json>()
@@ -32,47 +36,53 @@ class AthletesTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Loader<List<Json>>(
-        load: _athletes,
-        builder: (context, athletes, reload) => Scaffold(
-          body: athletes.isEmpty
-              ? const MessageView(
-                  icon: Icons.group_add_outlined,
-                  title: 'No athletes yet',
-                  message: 'Add your first athlete to give them an account.',
-                )
-              : RefreshList(onRefresh: reload, bottomPadding: 96, children: [
-                  for (final a in athletes)
-                    Card(
-                      clipBehavior: Clip.antiAlias,
-                      child: ListTile(
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                        leading: CircleAvatar(
-                          child: Text((a['displayName'] as String).characters.first.toUpperCase(),
-                              style: const TextStyle(fontWeight: FontWeight.w700)),
+    load: _athletes,
+    builder: (context, athletes, reload) => Scaffold(
+      body: athletes.isEmpty
+          ? const MessageView(
+              icon: Icons.group_add_outlined,
+              title: 'No athletes yet',
+              message: 'Add your first athlete to give them an account.',
+            )
+          : RefreshList(
+              onRefresh: reload,
+              bottomPadding: 96,
+              children: [
+                for (final a in athletes)
+                  Card(
+                    clipBehavior: Clip.antiAlias,
+                    child: ListTile(
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                      leading: CircleAvatar(
+                        child: Text(
+                          (a['displayName'] as String).characters.first.toUpperCase(),
+                          style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
-                        title: Text(a['displayName'] as String, style: const TextStyle(fontWeight: FontWeight.w600)),
-                        subtitle: Text(a['email'] as String),
-                        trailing: const Icon(Icons.chevron_right_rounded),
-                        onTap: () => Navigator.of(context)
-                            .push(MaterialPageRoute(builder: (_) => AthleteScreen(athlete: a))),
                       ),
+                      title: Text(a['displayName'] as String, style: const TextStyle(fontWeight: FontWeight.w600)),
+                      subtitle: Text(a['email'] as String),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () =>
+                          Navigator.of(context).push(MaterialPageRoute(builder: (_) => AthleteScreen(athlete: a))),
                     ),
-                ]),
-          floatingActionButton: FloatingActionButton.extended(
-            onPressed: () async {
-              final created = await showModalBottomSheet<bool>(
-                context: context,
-                isScrollControlled: true,
-                showDragHandle: true,
-                builder: (_) => const _NewAthleteSheet(),
-              );
-              if (created == true) reload();
-            },
-            icon: const Icon(Icons.person_add_alt_1_rounded),
-            label: const Text('Add athlete'),
-          ),
-        ),
-      );
+                  ),
+              ],
+            ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () async {
+          final created = await showModalBottomSheet<bool>(
+            context: context,
+            isScrollControlled: true,
+            showDragHandle: true,
+            builder: (_) => const _NewAthleteSheet(),
+          );
+          if (created == true) reload();
+        },
+        icon: const Icon(Icons.person_add_alt_1_rounded),
+        label: const Text('Add athlete'),
+      ),
+    ),
+  );
 }
 
 class _NewAthleteSheet extends StatefulWidget {
@@ -99,8 +109,10 @@ class _NewAthleteSheetState extends State<_NewAthleteSheet> {
     if (!_form.currentState!.validate()) return;
     setState(() => _busy = true);
     try {
-      await api.post('/api/athletes',
-          body: {'displayName': _name.text.trim(), 'email': _email.text.trim(), 'password': _password.text});
+      await api.post(
+        '/api/athletes',
+        body: {'displayName': _name.text.trim(), 'email': _email.text.trim(), 'password': _password.text},
+      );
       if (!mounted) return;
       showInfo(context, '${_name.text.trim()} can now sign in.');
       Navigator.of(context).pop(true);
@@ -114,45 +126,49 @@ class _NewAthleteSheetState extends State<_NewAthleteSheet> {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.viewInsetsOf(context).bottom),
-        child: Form(
-          key: _form,
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text('New athlete', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _name,
-              textCapitalization: TextCapitalization.words,
-              decoration: const InputDecoration(labelText: 'Name', prefixIcon: Icon(Icons.badge_outlined)),
-              validator: (v) => (v == null || v.trim().isEmpty) ? 'Enter a name' : null,
+    padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.viewInsetsOf(context).bottom),
+    child: Form(
+      key: _form,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('New athlete', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+          const SizedBox(height: 16),
+          TextFormField(
+            controller: _name,
+            textCapitalization: TextCapitalization.words,
+            decoration: const InputDecoration(labelText: 'Name', prefixIcon: Icon(Icons.badge_outlined)),
+            validator: (v) => (v == null || v.trim().isEmpty) ? 'Enter a name' : null,
+          ),
+          const SizedBox(height: 12),
+          TextFormField(
+            controller: _email,
+            keyboardType: TextInputType.emailAddress,
+            decoration: const InputDecoration(labelText: 'Email', prefixIcon: Icon(Icons.mail_outline_rounded)),
+            validator: (v) => (v == null || !v.contains('@')) ? 'Enter an email' : null,
+          ),
+          const SizedBox(height: 12),
+          TextFormField(
+            controller: _password,
+            decoration: const InputDecoration(
+              labelText: 'Temporary password',
+              helperText: 'At least 12 characters. Share it with the athlete.',
+              prefixIcon: Icon(Icons.key_outlined),
             ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _email,
-              keyboardType: TextInputType.emailAddress,
-              decoration: const InputDecoration(labelText: 'Email', prefixIcon: Icon(Icons.mail_outline_rounded)),
-              validator: (v) => (v == null || !v.contains('@')) ? 'Enter an email' : null,
-            ),
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _password,
-              decoration: const InputDecoration(
-                labelText: 'Temporary password',
-                helperText: 'At least 12 characters. Share it with the athlete.',
-                prefixIcon: Icon(Icons.key_outlined),
-              ),
-              validator: (v) => (v == null || v.length < 12) ? 'Use at least 12 characters' : null,
-            ),
-            const SizedBox(height: 20),
-            FilledButton(
-              onPressed: _busy ? null : _submit,
-              child: _busy
-                  ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5))
-                  : const Text('Create account'),
-            ),
-          ]),
-        ),
-      );
+            validator: (v) => (v == null || v.length < 12) ? 'Use at least 12 characters' : null,
+          ),
+          const SizedBox(height: 20),
+          FilledButton(
+            onPressed: _busy ? null : _submit,
+            child: _busy
+                ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.5))
+                : const Text('Create account'),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 class CoachSessionsTab extends StatelessWidget {
@@ -166,23 +182,32 @@ class CoachSessionsTab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Loader<(List<Json>, Map<String, String>)>(
-        load: _load,
-        builder: (context, data, reload) {
-          final (sessions, names) = data;
-          if (sessions.isEmpty) {
-            return RefreshList(onRefresh: reload, children: const [
-              SizedBox(
-                height: 480,
-                child: MessageView(icon: Icons.fact_check_outlined, title: 'No workouts yet', message: 'Logged workouts appear here.'),
+    load: _load,
+    builder: (context, data, reload) {
+      final (sessions, names) = data;
+      if (sessions.isEmpty) {
+        return RefreshList(
+          onRefresh: reload,
+          children: const [
+            SizedBox(
+              height: 480,
+              child: MessageView(
+                icon: Icons.fact_check_outlined,
+                title: 'No workouts yet',
+                message: 'Logged workouts appear here.',
               ),
-            ]);
-          }
-          return RefreshList(onRefresh: reload, children: [
-            for (final s in sessions)
-              SessionTile(session: s, title: names[s['athleteId']] ?? 'Athlete', readOnly: true),
-          ]);
-        },
+            ),
+          ],
+        );
+      }
+      return RefreshList(
+        onRefresh: reload,
+        children: [
+          for (final s in sessions) SessionTile(session: s, title: names[s['athleteId']] ?? 'Athlete', readOnly: true),
+        ],
       );
+    },
+  );
 }
 
 // One athlete: their progress, workouts and workbook sync.
@@ -198,24 +223,29 @@ class AthleteScreen extends StatelessWidget {
       child: Scaffold(
         appBar: AppBar(
           title: Text(athlete['displayName'] as String),
-          bottom: const TabBar(tabs: [
-            Tab(icon: Icon(Icons.insights_outlined), text: 'Progress'),
-            Tab(icon: Icon(Icons.fact_check_outlined), text: 'Workouts'),
-            Tab(icon: Icon(Icons.cloud_sync_outlined), text: 'Workbook'),
-          ]),
-        ),
-        body: TabBarView(children: [
-          ProgressView(athleteId: id),
-          Loader<List<Json>>(
-            load: () async => (await _allSessions()).where((s) => s['athleteId'] == id).toList(),
-            builder: (context, sessions, reload) => sessions.isEmpty
-                ? const MessageView(icon: Icons.fact_check_outlined, title: 'No workouts yet')
-                : RefreshList(onRefresh: reload, children: [
-                    for (final s in sessions) SessionTile(session: s, readOnly: true),
-                  ]),
+          bottom: const TabBar(
+            tabs: [
+              Tab(icon: Icon(Icons.insights_outlined), text: 'Progress'),
+              Tab(icon: Icon(Icons.fact_check_outlined), text: 'Workouts'),
+              Tab(icon: Icon(Icons.cloud_sync_outlined), text: 'Workbook'),
+            ],
           ),
-          _DriveTab(athleteId: id),
-        ]),
+        ),
+        body: TabBarView(
+          children: [
+            ProgressView(athleteId: id),
+            Loader<List<Json>>(
+              load: () async => (await _allSessions()).where((s) => s['athleteId'] == id).toList(),
+              builder: (context, sessions, reload) => sessions.isEmpty
+                  ? const MessageView(icon: Icons.fact_check_outlined, title: 'No workouts yet')
+                  : RefreshList(
+                      onRefresh: reload,
+                      children: [for (final s in sessions) SessionTile(session: s, readOnly: true)],
+                    ),
+            ),
+            _DriveTab(athleteId: id),
+          ],
+        ),
       ),
     );
   }
@@ -243,8 +273,11 @@ class _DriveTabState extends State<_DriveTab> {
     try {
       final outcome = await api.post('/api/drive/sync', query: {'athleteId': widget.athleteId}) as Json;
       if (mounted) {
-        showInfo(context, 'Sync ${outcome['status']}: ${outcome['versionsActivated']} block(s) updated, '
-            '${outcome['warnings']} warning(s), ${outcome['errors']} error(s).');
+        showInfo(
+          context,
+          'Sync ${outcome['status']}: ${outcome['versionsActivated']} block(s) updated, '
+          '${outcome['warnings']} warning(s), ${outcome['errors']} error(s).',
+        );
       }
     } catch (e) {
       if (mounted) showError(context, e);
@@ -256,51 +289,58 @@ class _DriveTabState extends State<_DriveTab> {
 
   @override
   Widget build(BuildContext context) => Loader<(Json, List<Json>)>(
-        load: _load,
-        builder: (context, data, reload) {
-          final (status, runs) = data;
-          final connected = status['connected'] == true && status['revokedAt'] == null;
-          final file = status['selectedFileName'] as String?;
-          final scheme = Theme.of(context).colorScheme;
-          return RefreshList(onRefresh: reload, children: [
-            Card(
-              color: connected ? scheme.primaryContainer : scheme.errorContainer,
-              child: ListTile(
-                leading: Icon(connected ? Icons.cloud_done_rounded : Icons.cloud_off_rounded),
-                title: Text(connected ? 'Google Drive connected' : 'Google Drive not connected',
-                    style: const TextStyle(fontWeight: FontWeight.w700)),
-                subtitle: Text(connected
+    load: _load,
+    builder: (context, data, reload) {
+      final (status, runs) = data;
+      final connected = status['connected'] == true && status['revokedAt'] == null;
+      final file = status['selectedFileName'] as String?;
+      final scheme = Theme.of(context).colorScheme;
+      return RefreshList(
+        onRefresh: reload,
+        children: [
+          Card(
+            color: connected ? scheme.primaryContainer : scheme.errorContainer,
+            child: ListTile(
+              leading: Icon(connected ? Icons.cloud_done_rounded : Icons.cloud_off_rounded),
+              title: Text(
+                connected ? 'Google Drive connected' : 'Google Drive not connected',
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+              subtitle: Text(
+                connected
                     ? (file ?? 'No workbook selected for this athlete.')
-                    : 'Connect Drive from the web API once; the app uses that connection.'),
+                    : 'Connect Drive from the web API once; the app uses that connection.',
               ),
             ),
-            if (status['lastSuccessfulSyncAt'] != null)
-              Padding(
-                padding: const EdgeInsets.all(8),
-                child: Text('Last successful sync: ${_when(status['lastSuccessfulSyncAt'] as String)}'),
-              ),
-            const SizedBox(height: 8),
-            FilledButton.icon(
-              onPressed: !connected || file == null || _syncing ? null : () => _sync(reload),
-              icon: _syncing
-                  ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5))
-                  : const Icon(Icons.sync_rounded),
-              label: const Text('Sync now'),
+          ),
+          if (status['lastSuccessfulSyncAt'] != null)
+            Padding(
+              padding: const EdgeInsets.all(8),
+              child: Text('Last successful sync: ${_when(status['lastSuccessfulSyncAt'] as String)}'),
             ),
-            if (runs.isNotEmpty) ...[
-              const SectionTitle('Recent syncs'),
-              for (final r in runs.take(20))
-                Card(
-                  child: ListTile(
-                    title: Text(r['startedAt'] == null ? 'Queued' : _when(r['startedAt'] as String)),
-                    subtitle: Text([r['triggerType'], if (r['errorMessage'] != null) r['errorMessage']].join(' Â· ')),
-                    trailing: StatusPill(r['status'] as String),
-                  ),
+          const SizedBox(height: 8),
+          FilledButton.icon(
+            onPressed: !connected || file == null || _syncing ? null : () => _sync(reload),
+            icon: _syncing
+                ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5))
+                : const Icon(Icons.sync_rounded),
+            label: const Text('Sync now'),
+          ),
+          if (runs.isNotEmpty) ...[
+            const SectionTitle('Recent syncs'),
+            for (final r in runs.take(20))
+              Card(
+                child: ListTile(
+                  title: Text(r['startedAt'] == null ? 'Queued' : _when(r['startedAt'] as String)),
+                  subtitle: Text([r['triggerType'], if (r['errorMessage'] != null) r['errorMessage']].join(' · ')),
+                  trailing: StatusPill(r['status'] as String),
                 ),
-            ],
-          ]);
-        },
+              ),
+          ],
+        ],
       );
+    },
+  );
 
   static String _when(String iso) {
     final t = DateTime.parse(iso).toLocal();

@@ -90,11 +90,9 @@ List<List<SetRow>> buildSetRows(Json session, Json? day, {String Function() newI
   final prescribed = (day?['exercises'] as List? ?? const []).cast<Json>();
 
   return exercises.map((exercise) {
-    final targets = (prescribed
-                .where((e) => e['id'] == exercise['prescribedExerciseId'])
-                .firstOrNull?['sets'] as List? ??
-            const [])
-        .cast<Json>();
+    final targets =
+        (prescribed.where((e) => e['id'] == exercise['prescribedExerciseId']).firstOrNull?['sets'] as List? ?? const [])
+            .cast<Json>();
     final logged = (exercise['sets'] as List).cast<Json>();
     final numbers = {...targets.map((t) => t['setNumber'] as int), ...logged.map((s) => s['setNumber'] as int)}.toList()
       ..sort();

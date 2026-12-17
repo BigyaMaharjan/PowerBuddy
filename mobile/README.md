@@ -35,6 +35,10 @@ Or install the built APK: `flutter build apk --release`, then copy `build/app/ou
 - `flutter test` - unit and widget tests.
 - Against a running API: set `PB_API=http://127.0.0.1:5038`, `PB_COACH=email:password` and/or `PB_LIFTER=email:password` (an athlete with an imported program), then `flutter test test/api_live_test.dart`. The lifter test logs and completes a workout, so use a test database.
 
+## Screenshots
+
+`SHOTS=1 flutter test test/screenshots --update-goldens` (PowerShell: `$env:SHOTS='1'`, then the command) draws each screen with sample data into `test/screenshots/out/`.
+
 ## Not in the app yet
 
 Workbook upload and preview, Google Drive connect and file selection (use the API for those), offline logging, and the trends endpoint.
