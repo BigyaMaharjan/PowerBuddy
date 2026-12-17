@@ -1,4 +1,4 @@
-# Power Buddy: next steps
+﻿# Power Buddy: next steps
 
 Kept up to date as work lands. Items are grouped by what they need.
 
@@ -50,7 +50,7 @@ Kept up to date as work lands. Items are grouped by what they need.
 
 ## G. Front end
 
-Removed. The Angular app in `web/` was deleted on the owner's instruction, and the CI `web` job went with it. The app is still in git history (last commit before removal: `80c5ce8`). The replacement UI is not decided.
+Removed. The Angular app in `web/` was deleted on the owner's instruction, and the CI `web` job went with it. The app is still in git history (last commit before removal: `80c5ce8`). The replacement is the Flutter app in `mobile/` (Android and iOS); see `mobile/README.md`. Not in it yet: workbook upload/preview, Drive connect and file selection, offline logging, trends.
 
 ## H. Scale
 
