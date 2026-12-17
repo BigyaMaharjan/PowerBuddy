@@ -60,44 +60,47 @@ class _DayScreenState extends State<DayScreen> {
             onRefresh: reload,
             bottomPadding: 120,
             children: [
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  Chip(avatar: const Icon(Icons.view_day_outlined, size: 18), label: Text('Day ${day['dayNumber']}')),
-                  if (day['scheduledDate'] != null)
-                    Chip(
-                      avatar: const Icon(Icons.event_outlined, size: 18),
-                      label: Text(fmtDate(day['scheduledDate'] as String)),
-                    ),
-                  Chip(
-                    avatar: const Icon(Icons.fitness_center_rounded, size: 18),
-                    label: Text('${exercises.length} exercises'),
-                  ),
-                ],
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Text(
+                  [
+                    'Day ${day['dayNumber']}',
+                    if (day['scheduledDate'] != null) fmtDate(day['scheduledDate'] as String),
+                    '${exercises.length} exercises',
+                  ].join(' · '),
+                  style: TextStyle(fontSize: 15, color: theme.colorScheme.onSurfaceVariant),
+                ),
               ),
+              const SizedBox(height: 16),
               if ((day['notes'] as String?)?.isNotEmpty ?? false)
                 Card(
-                  color: theme.colorScheme.tertiaryContainer,
-                  child: ListTile(
-                    leading: const Icon(Icons.sticky_note_2_outlined),
-                    title: const Text('Coach notes'),
-                    subtitle: Text(day['notes'] as String),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Coach notes', style: TextStyle(fontSize: 13, color: theme.colorScheme.onSurfaceVariant)),
+                        const SizedBox(height: 4),
+                        Text(day['notes'] as String, style: theme.textTheme.bodyLarge),
+                      ],
+                    ),
                   ),
                 ),
-              for (final s in done)
-                Card(
-                  color: theme.colorScheme.primaryContainer,
-                  clipBehavior: Clip.antiAlias,
-                  child: ListTile(
-                    leading: const Icon(Icons.check_circle_rounded),
-                    title: Text('Completed ${fmtDate(s['sessionDate'] as String)}'),
-                    trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: () =>
-                        Navigator.of(context)
-                            .push(MaterialPageRoute(builder: (_) => SessionScreen(sessionId: s['id'] as String))),
-                  ),
+              if (done.isNotEmpty)
+                GroupCard(
+                  children: [
+                    for (final s in done)
+                      ListTile(
+                        leading: const Icon(Icons.check_circle_outline, size: 20),
+                        title: Text('Completed ${fmtDate(s['sessionDate'] as String)}'),
+                        trailing: const Icon(Icons.chevron_right, size: 20),
+                        onTap: () => Navigator.of(
+                          context,
+                        ).push(MaterialPageRoute(builder: (_) => SessionScreen(sessionId: s['id'] as String))),
+                      ),
+                  ],
                 ),
+              const SizedBox(height: 8),
               for (final (i, e) in exercises.indexed) ExerciseCard(index: i + 1, exercise: e),
             ],
           ),
@@ -106,7 +109,7 @@ class _DayScreenState extends State<DayScreen> {
           onPressed: _starting ? null : () => _start(open),
           icon: _starting
               ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5))
-              : Icon(open != null ? Icons.play_arrow_rounded : Icons.bolt_rounded),
+              : Icon(open != null ? Icons.play_arrow_outlined : Icons.fitness_center_outlined),
           label: Text(
             open != null
                 ? 'Continue workout'
@@ -128,6 +131,7 @@ class ExerciseCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
     final sets = (exercise['sets'] as List).cast<Json>();
     final details = [
       if (exercise['variation'] != null) exercise['variation'],
@@ -136,60 +140,76 @@ class ExerciseCard extends StatelessWidget {
     ];
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
               children: [
-                CircleAvatar(radius: 14, child: Text('$index', style: const TextStyle(fontSize: 13))),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    exercise['name'] as String,
-                    style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-                  ),
-                ),
+                SizedBox(width: 24, child: Text('$index', style: mono(context, size: 15, color: muted))),
+                Expanded(child: Text(exercise['name'] as String, style: theme.textTheme.titleMedium?.copyWith(fontSize: 17))),
               ],
             ),
             if (details.isNotEmpty) ...[
-              const SizedBox(height: 6),
-              Text(details.join(' · '), style: TextStyle(color: theme.colorScheme.onSurfaceVariant)),
+              const SizedBox(height: 4),
+              Padding(
+                padding: const EdgeInsets.only(left: 24),
+                child: Text(details.join(' · '), style: TextStyle(fontSize: 14, color: muted)),
+              ),
             ],
             if ((exercise['notes'] as String?)?.isNotEmpty ?? false) ...[
-              const SizedBox(height: 6),
-              Text(
-                exercise['notes'] as String,
-                style: theme.textTheme.bodySmall?.copyWith(fontStyle: FontStyle.italic),
+              const SizedBox(height: 4),
+              Padding(
+                padding: const EdgeInsets.only(left: 24),
+                child: Text(exercise['notes'] as String, style: TextStyle(fontSize: 14, color: muted)),
               ),
             ],
             if (sets.isNotEmpty) ...[
               const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final s in sets)
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Text.rich(
-                        TextSpan(
-                          children: [
-                            TextSpan(
-                              text: 'S${s['setNumber']}  ',
-                              style: TextStyle(color: theme.colorScheme.primary, fontWeight: FontWeight.w700),
-                            ),
-                            TextSpan(text: targetLabel(s)),
-                          ],
+              const Divider(),
+              for (final s in sets)
+                SizedBox(
+                  height: 40,
+                  child: Row(
+                    children: [
+                      SizedBox(width: 24, child: Text('${s['setNumber']}', style: mono(context, size: 13, color: muted))),
+                      Expanded(
+                        child: Text.rich(
+                          TextSpan(
+                            children: [
+                              TextSpan(text: repsLabel(s), style: mono(context, size: 15, weight: FontWeight.w500)),
+                              if (s['targetWeightKg'] != null)
+                                TextSpan(
+                                  text: ' × ${fmtNum(s['targetWeightKg'] as num)} kg',
+                                  style: mono(context, size: 15, weight: FontWeight.w500),
+                                ),
+                              if (s['targetWeightKg'] == null && s['targetEffort'] == null && s['rawIntensity'] != null)
+                                TextSpan(text: '   ${s['rawIntensity']}', style: TextStyle(fontSize: 14, color: muted)),
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                ],
-              ),
+                      // RPE and plates sit in fixed columns so every set lines up.
+                      SizedBox(
+                        width: 72,
+                        child: s['targetEffort'] == null
+                            ? null
+                            : Text(
+                                '${s['effortScale'] ?? 'RPE'} ${fmtNum(s['targetEffort'] as num)}',
+                                style: mono(context, size: 13, color: muted),
+                              ),
+                      ),
+                      SizedBox(
+                        width: 80,
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: PlateStrip(s['targetWeightKg'] as num?, showLabel: false),
+                        ),
+                      ),                    ],
+                  ),
+                ),
             ],
           ],
         ),

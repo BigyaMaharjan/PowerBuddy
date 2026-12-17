@@ -290,6 +290,17 @@ Future<void> _loadFonts() async {
     roboto.addFont(font(f));
   }
   await roboto.load();
+  Future<ByteData> asset(String f) async => ByteData.sublistView(await File('assets/fonts/$f').readAsBytes());
+  final sans = FontLoader('IBMPlexSans');
+  for (final f in ['IBMPlexSans-Regular.ttf', 'IBMPlexSans-Medium.ttf', 'IBMPlexSans-SemiBold.ttf']) {
+    sans.addFont(asset(f));
+  }
+  await sans.load();
+  final mono = FontLoader('IBMPlexMono');
+  for (final f in ['IBMPlexMono-Regular.ttf', 'IBMPlexMono-Medium.ttf']) {
+    mono.addFont(asset(f));
+  }
+  await mono.load();
   await (FontLoader('MaterialIcons')..addFont(font('materialicons-regular.otf'))).load();
 }
 

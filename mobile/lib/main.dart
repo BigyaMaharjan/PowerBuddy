@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'api.dart';
@@ -12,43 +11,162 @@ Future<void> main() async {
   runApp(const PowerBuddyApp());
 }
 
-const _seed = Color(0xFFFF5A1F);
-
+// Graphite neutrals for every surface; competition-plate red is the one accent.
 ThemeData _theme(Brightness brightness) {
-  final scheme = ColorScheme.fromSeed(
-    seedColor: _seed,
+  final dark = brightness == Brightness.dark;
+  final ink = dark ? const Color(0xFFEDEDED) : const Color(0xFF171717);
+  final scheme = ColorScheme(
     brightness: brightness,
-    dynamicSchemeVariant: DynamicSchemeVariant.vibrant,
+    primary: dark ? const Color(0xFFCF3A3E) : const Color(0xFFC4262E),
+    onPrimary: Colors.white,
+    primaryContainer: dark ? const Color(0xFF232325) : const Color(0xFFF4F4F5),
+    onPrimaryContainer: ink,
+    secondary: dark ? const Color(0xFFA1A1A6) : const Color(0xFF525252),
+    onSecondary: dark ? const Color(0xFF141415) : Colors.white,
+    secondaryContainer: dark ? const Color(0xFF2A2A2D) : const Color(0xFFE9E9EB),
+    onSecondaryContainer: ink,
+    tertiary: dark ? const Color(0xFFA1A1A6) : const Color(0xFF525252),
+    onTertiary: dark ? const Color(0xFF141415) : Colors.white,
+    tertiaryContainer: dark ? const Color(0xFF232325) : const Color(0xFFF4F4F5),
+    onTertiaryContainer: ink,
+    error: dark ? const Color(0xFFE5484D) : const Color(0xFFDC2626),
+    onError: Colors.white,
+    errorContainer: dark ? const Color(0xFF3A1D1F) : const Color(0xFFFDECEC),
+    onErrorContainer: dark ? const Color(0xFFFFB4B4) : const Color(0xFF7F1D1D),
+    surface: dark ? const Color(0xFF141415) : const Color(0xFFFAFAFA),
+    onSurface: ink,
+    onSurfaceVariant: dark ? const Color(0xFFA1A1A6) : const Color(0xFF525252),
+    surfaceContainerLowest: dark ? const Color(0xFF0F0F10) : Colors.white,
+    surfaceContainerLow: dark ? const Color(0xFF19191B) : Colors.white,
+    surfaceContainer: dark ? const Color(0xFF1E1E20) : const Color(0xFFF4F4F5),
+    surfaceContainerHigh: dark ? const Color(0xFF232325) : const Color(0xFFEFEFF0),
+    surfaceContainerHighest: dark ? const Color(0xFF2A2A2D) : const Color(0xFFE9E9EB),
+    outline: dark ? const Color(0xFF85858B) : const Color(0xFF737373),
+    outlineVariant: ink.withValues(alpha: 0.08),
+    inverseSurface: ink,
+    onInverseSurface: dark ? const Color(0xFF141415) : const Color(0xFFFAFAFA),
+    shadow: Colors.black,
+    surfaceTint: Colors.transparent,
   );
-  // Button labels extend the platform's label style, so they keep its font family.
-  final label = Typography.material2021(platform: defaultTargetPlatform).black.labelLarge!;
+  const sans = 'IBMPlexSans';
+  final base = ThemeData(brightness: brightness, fontFamily: sans).textTheme;
+  // Hierarchy from size and colour; weights stay at 400 to 600.
+  final text = base.copyWith(
+    headlineMedium: base.headlineMedium?.copyWith(fontSize: 28, height: 1.15, fontWeight: FontWeight.w500),
+    headlineSmall: base.headlineSmall?.copyWith(fontSize: 24, height: 1.2, fontWeight: FontWeight.w500),
+    titleLarge: base.titleLarge?.copyWith(fontSize: 20, fontWeight: FontWeight.w500),
+    titleMedium: base.titleMedium?.copyWith(fontSize: 16, fontWeight: FontWeight.w500),
+    labelLarge: base.labelLarge?.copyWith(fontSize: 15, fontWeight: FontWeight.w500),
+  ).apply(bodyColor: ink, displayColor: ink);
+  final hairline = BorderSide(color: scheme.outlineVariant);
   return ThemeData(
     colorScheme: scheme,
     useMaterial3: true,
+    fontFamily: sans,
+    textTheme: text,
     scaffoldBackgroundColor: scheme.surface,
-    appBarTheme: AppBarTheme(centerTitle: false, backgroundColor: scheme.surface, scrolledUnderElevation: 2),
+    dividerTheme: DividerThemeData(color: scheme.outlineVariant, space: 1, thickness: 1),
+    appBarTheme: AppBarTheme(
+      centerTitle: false,
+      backgroundColor: scheme.surface,
+      surfaceTintColor: Colors.transparent,
+      scrolledUnderElevation: 0,
+      titleTextStyle: text.titleLarge,
+    ),
     cardTheme: CardThemeData(
       elevation: 0,
       color: scheme.surfaceContainerLow,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      margin: const EdgeInsets.symmetric(vertical: 6),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: hairline),
+      margin: const EdgeInsets.symmetric(vertical: 4),
+    ),
+    listTileTheme: ListTileThemeData(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+      titleTextStyle: text.bodyLarge?.copyWith(fontSize: 16, fontWeight: FontWeight.w500),
+      subtitleTextStyle: text.bodyMedium?.copyWith(fontSize: 14, color: scheme.onSurfaceVariant),
+      iconColor: scheme.onSurfaceVariant,
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: scheme.surfaceContainerHighest.withValues(alpha: 0.5),
-      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+      fillColor: scheme.surfaceContainer,
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(10),
+        borderSide: BorderSide(color: ink, width: 1.5),
+      ),
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        minimumSize: const Size(64, 52),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        textStyle: label.copyWith(fontWeight: FontWeight.w700, fontSize: 16),
+        minimumSize: const Size(64, 48),
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        textStyle: const TextStyle(fontFamily: sans, fontSize: 16, fontWeight: FontWeight.w500),
       ),
     ),
-    navigationBarTheme: NavigationBarThemeData(indicatorColor: scheme.primaryContainer),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(
+        foregroundColor: ink,
+        textStyle: const TextStyle(fontFamily: sans, fontSize: 15, fontWeight: FontWeight.w500),
+      ),
+    ),
+    floatingActionButtonTheme: FloatingActionButtonThemeData(
+      backgroundColor: scheme.primary,
+      foregroundColor: scheme.onPrimary,
+      elevation: 0,
+      highlightElevation: 0,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      extendedTextStyle: const TextStyle(fontFamily: sans, fontSize: 16, fontWeight: FontWeight.w500),
+    ),
+    chipTheme: ChipThemeData(
+      backgroundColor: scheme.surfaceContainerLow,
+      side: hairline,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+    ),
+    segmentedButtonTheme: SegmentedButtonThemeData(
+      style: SegmentedButton.styleFrom(
+        selectedBackgroundColor: scheme.surfaceContainerHighest,
+        selectedForegroundColor: ink,
+        foregroundColor: scheme.onSurfaceVariant,
+        side: BorderSide(color: ink.withValues(alpha: 0.12)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        textStyle: const TextStyle(fontFamily: sans, fontSize: 15, fontWeight: FontWeight.w500),
+      ),
+    ),
+    navigationBarTheme: NavigationBarThemeData(
+      backgroundColor: scheme.surface,
+      surfaceTintColor: Colors.transparent,
+      indicatorColor: scheme.surfaceContainerHighest,
+      height: 68,
+      labelTextStyle: WidgetStatePropertyAll(text.labelMedium?.copyWith(fontSize: 12, fontWeight: FontWeight.w500)),
+    ),
+    navigationRailTheme: NavigationRailThemeData(
+      backgroundColor: scheme.surface,
+      indicatorColor: scheme.surfaceContainerHighest,
+    ),
+    tabBarTheme: TabBarThemeData(
+      labelColor: ink,
+      unselectedLabelColor: scheme.onSurfaceVariant,
+      indicatorColor: scheme.primary,
+      dividerColor: scheme.outlineVariant,
+      labelStyle: const TextStyle(fontFamily: sans, fontSize: 14, fontWeight: FontWeight.w500),
+    ),
+    progressIndicatorTheme: ProgressIndicatorThemeData(
+      color: scheme.primary,
+      linearTrackColor: scheme.surfaceContainerHighest,
+      circularTrackColor: Colors.transparent,
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: scheme.surfaceContainerLow,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+    ),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: scheme.surfaceContainerLow,
+      surfaceTintColor: Colors.transparent,
+    ),
+    popupMenuTheme: PopupMenuThemeData(color: scheme.surfaceContainerLow, surfaceTintColor: Colors.transparent),
+    snackBarTheme: SnackBarThemeData(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
   );
 }
-
 class PowerBuddyApp extends StatelessWidget {
   const PowerBuddyApp({super.key});
 
@@ -108,7 +226,7 @@ class AccountButton extends StatelessWidget {
       tooltip: 'Account',
       icon: CircleAvatar(
         radius: 16,
-        child: Text(name.isEmpty ? '?' : name[0].toUpperCase(), style: const TextStyle(fontWeight: FontWeight.w700)),
+        child: Text(name.isEmpty ? '?' : name[0].toUpperCase(), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500)),
       ),
       itemBuilder: (_) => [
         PopupMenuItem(
@@ -117,7 +235,7 @@ class AccountButton extends StatelessWidget {
         ),
         PopupMenuItem(
           onTap: api.logout,
-          child: const ListTile(leading: Icon(Icons.logout_rounded), title: Text('Sign out')),
+          child: const ListTile(leading: Icon(Icons.logout), title: Text('Sign out')),
         ),
       ],
     );

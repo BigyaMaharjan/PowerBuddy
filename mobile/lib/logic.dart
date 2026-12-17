@@ -109,3 +109,22 @@ List<List<SetRow>> buildSetRows(Json session, Json? day, {String Function() newI
     }).toList();
   }).toList();
 }
+
+// Competition plates, heaviest first.
+const plateSizes = [25.0, 20.0, 15.0, 10.0, 5.0, 2.5, 1.25, 0.5, 0.25];
+
+// Plates for one side of a 20 kg bar, heaviest first. Null when the weight cannot be loaded exactly.
+List<double>? platesPerSide(num? kg, {num bar = 20}) {
+  if (kg == null || kg < bar) return null;
+  // Work in grams so 1.25 and 0.25 add up exactly.
+  var left = ((kg - bar) * 1000 / 2).round();
+  final plates = <double>[];
+  for (final p in plateSizes) {
+    final g = (p * 1000).round();
+    while (left >= g) {
+      plates.add(p);
+      left -= g;
+    }
+  }
+  return left == 0 ? plates : null;
+}

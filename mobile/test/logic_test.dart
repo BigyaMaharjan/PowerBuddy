@@ -83,4 +83,14 @@ void main() {
     expect(fmtVolume(12500), '12.5 t');
     expect(fmtDate('2026-12-17'), 'Thu, 17 Dec');
   });
+
+  test('platesPerSide loads a 20 kg bar exactly or not at all', () {
+    expect(platesPerSide(97.5), [25, 10, 2.5, 1.25]);
+    expect(platesPerSide(140), [25, 25, 10]);
+    expect(platesPerSide(20), isEmpty);
+    expect(platesPerSide(100.5), [25, 15, 0.25]);
+    expect(platesPerSide(100.3), isNull);
+    expect(platesPerSide(15), isNull);
+    expect(platesPerSide(null), isNull);
+  });
 }

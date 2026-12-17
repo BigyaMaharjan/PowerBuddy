@@ -208,12 +208,12 @@ class _SessionScreenState extends State<SessionScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        icon: const Icon(Icons.flag_rounded),
+        icon: const Icon(Icons.flag_outlined),
         title: const Text('Finish workout?'),
         content: Text(
           done < total
               ? 'You ticked $done of $total sets. Unticked sets stay unlogged.'
-              : 'All $total sets done. Nice work!',
+              : 'All $total sets done',
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Keep going')),
@@ -240,7 +240,7 @@ class _SessionScreenState extends State<SessionScreen> {
       await api.post('/api/workout-sessions/${widget.sessionId}/complete');
       if (!mounted) return;
       HapticFeedback.heavyImpact();
-      showInfo(context, 'Workout saved 💪');
+      showInfo(context, 'Workout saved');
       Navigator.of(context).pop();
     } catch (e) {
       if (mounted) {
@@ -259,7 +259,7 @@ class _SessionScreenState extends State<SessionScreen> {
         body: _error == null
             ? const Center(child: CircularProgressIndicator())
             : MessageView(
-                icon: Icons.cloud_off_rounded,
+                icon: Icons.cloud_off_outlined,
                 title: 'Could not load this workout',
                 message: '$_error',
                 action: FilledButton.tonal(onPressed: _load, child: const Text('Try again')),
@@ -294,34 +294,40 @@ class _SessionScreenState extends State<SessionScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(_readOnly ? 'Workout' : 'Logging workout'),
-              Text(fmtDate(session['sessionDate'] as String), style: Theme.of(context).textTheme.bodySmall),
+              Text(
+                fmtDate(session['sessionDate'] as String),
+                style: mono(context, size: 13, color: scheme.onSurfaceVariant),
+              ),
             ],
           ),
-          actions: [Padding(padding: const EdgeInsets.only(right: 12), child: StatusPill(session['status'] as String))],
+          actions: [
+            Padding(padding: const EdgeInsets.only(right: 16), child: StatusLabel(session['status'] as String)),
+          ],
           bottom: PreferredSize(
-            preferredSize: const Size.fromHeight(6),
+            preferredSize: const Size.fromHeight(3),
             child: TweenAnimationBuilder<double>(
               tween: Tween(end: total == 0 ? 0 : done / total),
               duration: const Duration(milliseconds: 400),
-              builder: (_, v, _) => LinearProgressIndicator(value: v, minHeight: 6),
+              curve: ease,
+              builder: (_, v, _) => LinearProgressIndicator(value: v, minHeight: 3),
             ),
           ),
         ),
         body: _groups.isEmpty
-            ? const MessageView(
-                icon: Icons.inbox_outlined,
-                title: 'No sets',
-                message: 'This day has no prescribed sets.',
-              )
+            ? const MessageView(icon: Icons.inbox_outlined, title: 'No sets', message: 'This day has no prescribed sets')
             : RefreshList(
                 onRefresh: _load,
-                bottomPadding: 140,
+                bottomPadding: 160,
                 children: [
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(4, 8, 4, 4),
-                    child: Text(
-                      '$done of $total sets done',
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                    padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
+                    child: Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(text: '$done', style: mono(context, size: 20, weight: FontWeight.w500)),
+                          TextSpan(text: ' of $total sets done', style: TextStyle(fontSize: 15, color: scheme.onSurfaceVariant)),
+                        ],
+                      ),
                     ),
                   ),
                   for (final group in _groups)
@@ -345,49 +351,55 @@ class _SessionScreenState extends State<SessionScreen> {
               ),
         bottomNavigationBar: _readOnly
             ? null
-            : SafeArea(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      AnimatedSize(
-                        duration: const Duration(milliseconds: 250),
-                        child: _restStart == null
-                            ? const SizedBox(width: double.infinity)
-                            : Card(
-                                color: scheme.tertiaryContainer,
-                                margin: const EdgeInsets.only(bottom: 8),
-                                child: ListTile(
-                                  dense: true,
-                                  leading: const Icon(Icons.timer_outlined),
-                                  title: Text(
-                                    'Rest ${_clock(DateTime.now().difference(_restStart!))}',
-                                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
-                                  ),
-                                  trailing: IconButton(
-                                    tooltip: 'Stop rest timer',
-                                    onPressed: _stopRest,
-                                    icon: const Icon(Icons.close_rounded),
+            : DecoratedBox(
+                decoration: BoxDecoration(
+                  color: scheme.surface,
+                  border: Border(top: BorderSide(color: scheme.outlineVariant)),
+                ),
+                child: SafeArea(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        AnimatedSize(
+                          duration: const Duration(milliseconds: 300),
+                          curve: ease,
+                          child: _restStart == null
+                              ? const SizedBox(width: double.infinity)
+                              : Padding(
+                                  padding: const EdgeInsets.only(bottom: 12),
+                                  child: Row(
+                                    children: [
+                                      Icon(Icons.timer_outlined, size: 20, color: scheme.onSurfaceVariant),
+                                      const SizedBox(width: 8),
+                                      Text('Rest', style: TextStyle(fontSize: 15, color: scheme.onSurfaceVariant)),
+                                      const SizedBox(width: 12),
+                                      Text(
+                                        _clock(DateTime.now().difference(_restStart!)),
+                                        style: mono(context, size: 20, weight: FontWeight.w500),
+                                      ),
+                                      const Spacer(),
+                                      TextButton(onPressed: _stopRest, child: const Text('Stop')),
+                                    ],
                                   ),
                                 ),
-                              ),
-                      ),
-                      SizedBox(
-                        width: double.infinity,
-                        child: FilledButton.icon(
-                          onPressed: _finishing ? null : _finish,
-                          icon: _finishing
-                              ? const SizedBox(
-                                  width: 20,
-                                  height: 20,
-                                  child: CircularProgressIndicator(strokeWidth: 2.5),
-                                )
-                              : const Icon(Icons.flag_rounded),
-                          label: const Text('Finish workout'),
                         ),
-                      ),
-                    ],
+                        SizedBox(
+                          width: double.infinity,
+                          child: FilledButton(
+                            onPressed: _finishing ? null : _finish,
+                            child: _finishing
+                                ? const SizedBox(
+                                    width: 20,
+                                    height: 20,
+                                    child: CircularProgressIndicator(strokeWidth: 2.5),
+                                  )
+                                : const Text('Finish workout'),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -413,36 +425,43 @@ class _ExerciseBlock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
     final done = rows.where((r) => r.done).length;
+    // The bar to load next: the first unticked set's weight, as typed or as prescribed.
+    final next = rows.where((r) => !r.done).firstOrNull;
+    final nextKg = next == null
+        ? null
+        : double.tryParse(next.weight.text.replaceAll(',', '.')) ?? (next.row.target?['targetWeightKg'] as num?);
     return Card(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 14, 10, 10),
+        padding: const EdgeInsets.fromLTRB(16, 16, 12, 12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                Expanded(
-                  child: Text(
-                    rows.first.row.exerciseName,
-                    style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-                  ),
-                ),
-                Text('$done/${rows.length}', style: TextStyle(color: theme.colorScheme.onSurfaceVariant)),
+                Expanded(child: Text(rows.first.row.exerciseName, style: theme.textTheme.titleMedium?.copyWith(fontSize: 17))),
+                Text('$done/${rows.length}', style: mono(context, size: 13, color: muted)),
               ],
             ),
-            const SizedBox(height: 8),
+            if (!readOnly && next != null && platesPerSide(nextKg) != null) ...[
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Text('Set ${next.row.setNumber} · ${fmtNum(nextKg)} kg', style: mono(context, size: 13, color: muted)),
+                  const SizedBox(width: 12),
+                  PlateStrip(nextKg),
+                ],
+              ),
+            ],
+            const SizedBox(height: 12),
             Padding(
-              padding: const EdgeInsets.only(left: 40, right: 52, bottom: 4),
+              padding: const EdgeInsets.only(left: 28, right: 48, bottom: 4),
               child: Row(
                 children: [
                   for (final h in ['Reps', 'kg', 'RPE'])
                     Expanded(
-                      child: Text(
-                        h,
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                      ),
+                      child: Text(h, textAlign: TextAlign.center, style: TextStyle(fontSize: 12, color: muted)),
                     ),
                 ],
               ),
@@ -480,7 +499,7 @@ class _SetRowView extends StatelessWidget {
     final t = edit.row.target;
     Widget field(TextEditingController c, String? hint, {bool decimal = true}) => Expanded(
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 3),
+        padding: const EdgeInsets.symmetric(horizontal: 2),
         child: TextField(
           controller: c,
           enabled: !readOnly,
@@ -489,12 +508,17 @@ class _SetRowView extends StatelessWidget {
           inputFormatters: [FilteringTextInputFormatter.allow(RegExp(decimal ? r'[0-9.,]' : r'[0-9]'))],
           onChanged: (_) => onEdited(),
           onSubmitted: (_) => onCommit(),
-          style: const TextStyle(fontWeight: FontWeight.w600),
+          style: mono(context, size: 16, weight: FontWeight.w500),
           decoration: InputDecoration(
             isDense: true,
             hintText: hint,
+            hintStyle: mono(context, size: 16, color: scheme.outline),
             contentPadding: const EdgeInsets.symmetric(vertical: 12),
-            fillColor: edit.done ? scheme.primaryContainer.withValues(alpha: 0.6) : null,
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(8),
+              borderSide: BorderSide(color: scheme.onSurface, width: 1.5),
+            ),
           ),
         ),
       ),
@@ -508,14 +532,19 @@ class _SetRowView extends StatelessWidget {
         child: Row(
           children: [
             SizedBox(
-              width: 36,
+              width: 28,
               child: Column(
                 children: [
-                  Text('${edit.row.setNumber}', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                  Text('${edit.row.setNumber}', style: mono(context, size: 15, color: scheme.onSurfaceVariant)),
                   if (edit.state == RowState.error)
-                    Icon(Icons.error_outline_rounded, size: 14, color: scheme.error)
+                    Icon(Icons.error_outline, size: 12, color: scheme.error)
                   else if (edit.state == RowState.dirty)
-                    Icon(Icons.circle, size: 8, color: scheme.tertiary),
+                    Container(
+                      width: 6,
+                      height: 6,
+                      margin: const EdgeInsets.only(top: 4),
+                      decoration: BoxDecoration(color: scheme.onSurfaceVariant, shape: BoxShape.circle),
+                    ),
                 ],
               ),
             ),
@@ -524,20 +553,22 @@ class _SetRowView extends StatelessWidget {
             field(edit.effort, t?['targetEffort'] == null ? null : fmtNum(t!['targetEffort'] as num)),
             const SizedBox(width: 4),
             SizedBox(
-              width: 48,
-              height: 48,
+              width: 44,
+              height: 44,
               child: edit.state == RowState.saving
-                  ? const Padding(padding: EdgeInsets.all(14), child: CircularProgressIndicator(strokeWidth: 2.5))
+                  ? const Padding(padding: EdgeInsets.all(12), child: CircularProgressIndicator(strokeWidth: 2))
                   : AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
+                      duration: const Duration(milliseconds: 160),
+                      curve: ease,
                       decoration: BoxDecoration(
-                        color: edit.done ? scheme.primary : scheme.surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(14),
+                        color: edit.done ? scheme.primary : Colors.transparent,
+                        borderRadius: BorderRadius.circular(8),
+                        border: edit.done ? null : Border.all(color: scheme.onSurface.withValues(alpha: 0.16)),
                       ),
                       child: IconButton(
                         tooltip: edit.done ? 'Mark set not done' : 'Mark set done',
                         onPressed: readOnly ? null : onToggle,
-                        icon: Icon(Icons.check_rounded, color: edit.done ? scheme.onPrimary : scheme.onSurfaceVariant),
+                        icon: Icon(Icons.check, size: 20, color: edit.done ? scheme.onPrimary : scheme.outline),
                       ),
                     ),
             ),

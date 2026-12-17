@@ -37,7 +37,7 @@ class ProgressView extends StatelessWidget {
               child: MessageView(
                 icon: Icons.insights_outlined,
                 title: 'No numbers yet',
-                message: 'Completed sets with weight and reps show up here.',
+                message: 'Completed sets with weight and reps show up here',
               ),
             ),
           ],
@@ -48,66 +48,114 @@ class ProgressView extends StatelessWidget {
       final volume = weeks.fold<num>(0, (s, w) => s + (w['volumeKg'] as num));
       final sets = weeks.fold<int>(0, (s, w) => s + (w['sets'] as int));
 
+      final latest = weeks.isEmpty ? null : weeks.last['volumeKg'] as num;
+      final previous = weeks.length < 2 ? null : weeks[weeks.length - 2]['volumeKg'] as num;
+      final maxBlock = blocks.fold<num>(0, (m, b) => max(m, b['volumeKg'] as num));
+      final muted = Theme.of(context).colorScheme.onSurfaceVariant;
+
       return RefreshList(
         onRefresh: reload,
         children: [
-          StatRow([
-            StatTile(label: 'Total volume', value: fmtVolume(volume), icon: Icons.stacked_bar_chart_rounded),
-            StatTile(label: 'Sets done', value: '$sets', icon: Icons.repeat_rounded),
-            StatTile(label: 'Lifts tracked', value: '${records.length}', icon: Icons.emoji_events_outlined),
+          StatStrip([
+            Stat('Total volume', fmtVolume(volume)),
+            Stat('Sets done', '$sets'),
+            Stat('Lifts tracked', '${records.length}'),
           ]),
-          if (weeks.isNotEmpty) ...[
+          if (latest != null) ...[
             const SectionTitle('Weekly volume'),
             Card(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(8, 20, 16, 8),
-                child: SizedBox(
-                  height: 220,
-                  child: _WeeklyChart(weeks.length > 12 ? weeks.sublist(weeks.length - 12) : weeks),
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Week of ${shortDate(weeks.last['weekStart'] as String)}',
+                      style: TextStyle(fontSize: 13, color: muted),
+                    ),
+                    const SizedBox(height: 4),
+                    Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(text: fmtVolume(latest), style: mono(context, size: 28, weight: FontWeight.w500)),
+                          if (previous != null && previous > 0)
+                            TextSpan(
+                              text: '   ${latest >= previous ? '+' : '−'}'
+                                  '${((latest - previous).abs() / previous * 100).round()}% vs the week before',
+                              style: TextStyle(fontSize: 14, color: muted),
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    SizedBox(
+                      height: 220,
+                      child: _WeeklyChart(weeks.length > 12 ? weeks.sublist(weeks.length - 12) : weeks),
+                    ),
+                  ],
                 ),
               ),
             ),
           ],
           if (blocks.length > 1) ...[
             const SectionTitle('By block'),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final b in blocks)
-                  Chip(label: Text('${b['programName']} · ${fmtVolume(b['volumeKg'] as num)} · ${b['sets']} sets')),
-              ],
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  children: [
+                    for (final (i, b) in blocks.indexed) ...[
+                      if (i > 0) const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(child: Text(b['programName'] as String, style: const TextStyle(fontWeight: FontWeight.w500))),
+                          Text(
+                            '${fmtVolume(b['volumeKg'] as num)} · ${b['sets']} sets',
+                            style: mono(context, size: 13, color: muted),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      LinearProgressIndicator(
+                        value: maxBlock == 0 ? 0 : (b['volumeKg'] as num) / maxBlock,
+                        minHeight: 4,
+                        borderRadius: BorderRadius.circular(2),
+                        color: muted,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
             ),
           ],
           if (records.isNotEmpty) ...[
             const SectionTitle('Personal records'),
-            for (final r in records)
-              Card(
-                clipBehavior: Clip.antiAlias,
-                child: ListTile(
-                  leading: CircleAvatar(
-                    backgroundColor: Theme.of(context).colorScheme.tertiaryContainer,
-                    child: const Icon(Icons.emoji_events_rounded),
-                  ),
-                  title: Text(r['exerciseName'] as String, style: const TextStyle(fontWeight: FontWeight.w600)),
-                  subtitle: Text(fmtDate(r['sessionDate'] as String)),
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        '${fmtNum(r['weightKg'] as num)} kg × ${r['reps']}',
-                        style: const TextStyle(fontWeight: FontWeight.w700),
+            GroupCard(
+              children: [
+                for (final r in records)
+                  ListTile(
+                    minTileHeight: 64,
+                    title: Text(r['exerciseName'] as String),
+                    subtitle: Text(fmtDate(r['sessionDate'] as String)),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          '${fmtNum(r['weightKg'] as num)} kg × ${r['reps']}',
+                          style: mono(context, size: 15, weight: FontWeight.w500),
+                        ),
+                        const SizedBox(width: 8),
+                        Icon(Icons.chevron_right, size: 20, color: Theme.of(context).colorScheme.outline),
+                      ],
+                    ),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => ExerciseScreen(exercise: r['exerciseName'] as String, athleteId: athleteId),
                       ),
-                      const Icon(Icons.chevron_right_rounded),
-                    ],
-                  ),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => ExerciseScreen(exercise: r['exerciseName'] as String, athleteId: athleteId),
                     ),
                   ),
-                ),
-              ),
+              ],
+            ),
           ],
         ],
       );
@@ -128,7 +176,7 @@ class _WeeklyChart extends StatelessWidget {
         maxY: maxY == 0 ? 1 : maxY * 1.15,
         gridData: FlGridData(
           drawVerticalLine: false,
-          getDrawingHorizontalLine: (_) => FlLine(color: scheme.outlineVariant.withValues(alpha: 0.5), strokeWidth: 1),
+          getDrawingHorizontalLine: (_) => FlLine(color: scheme.outlineVariant, strokeWidth: 1),
         ),
         borderData: FlBorderData(show: false),
         barTouchData: BarTouchData(
@@ -136,7 +184,7 @@ class _WeeklyChart extends StatelessWidget {
             getTooltipColor: (_) => scheme.inverseSurface,
             getTooltipItem: (group, _, rod, _) => BarTooltipItem(
               'Week of ${shortDate(weeks[group.x]['weekStart'] as String)}\n${fmtVolume(rod.toY)} · ${weeks[group.x]['sets']} sets',
-              TextStyle(color: scheme.onInverseSurface, fontWeight: FontWeight.w600),
+              mono(context, size: 12, color: scheme.onInverseSurface),
             ),
           ),
         ),
@@ -154,7 +202,7 @@ class _WeeklyChart extends StatelessWidget {
                       meta: meta,
                       child: Text(
                         v >= 1000 ? '${(v / 1000).toStringAsFixed(v % 1000 == 0 ? 0 : 1)}t' : fmtNum(v),
-                        style: Theme.of(context).textTheme.labelSmall,
+                        style: mono(context, size: 11, color: scheme.onSurfaceVariant),
                       ),
                     ),
             ),
@@ -171,7 +219,7 @@ class _WeeklyChart extends StatelessWidget {
                       meta: meta,
                       child: Text(
                         shortDate(weeks[v.toInt()]['weekStart'] as String),
-                        style: Theme.of(context).textTheme.labelSmall,
+                        style: mono(context, size: 11, color: scheme.onSurfaceVariant),
                       ),
                     ),
             ),
@@ -185,18 +233,16 @@ class _WeeklyChart extends StatelessWidget {
                 BarChartRodData(
                   toY: (weeks[i]['volumeKg'] as num).toDouble(),
                   width: weeks.length > 8 ? 12 : 20,
-                  borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
-                  gradient: LinearGradient(
-                    begin: Alignment.bottomCenter,
-                    end: Alignment.topCenter,
-                    colors: [scheme.primary, scheme.tertiary],
-                  ),
+                  borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
+                  // The latest week carries the accent; the weeks before it stay neutral.
+                  color: i == weeks.length - 1 ? scheme.primary : scheme.onSurface.withValues(alpha: 0.16),
                 ),
               ],
             ),
         ],
       ),
-      duration: const Duration(milliseconds: 600),
+      duration: const Duration(milliseconds: 500),
+      curve: ease,
     );
   }
 }
@@ -247,71 +293,51 @@ class ExerciseScreen extends StatelessWidget {
         return RefreshList(
           onRefresh: reload,
           children: [
-            StatRow([
-              StatTile(
-                label: 'Best weight',
-                value: top.isEmpty ? '–' : '${fmtNum(top.values.reduce(max))} kg',
-                icon: Icons.fitness_center_rounded,
-              ),
-              StatTile(
-                label: 'Best e1RM',
-                value: e1rm.isEmpty ? '–' : '${fmtNum(e1rm.values.reduce(max))} kg',
-                icon: Icons.trending_up_rounded,
-              ),
-              StatTile(label: 'Sessions', value: '${bySession.length}', icon: Icons.event_available_rounded),
+            StatStrip([
+              Stat('Best weight', top.isEmpty ? '–' : '${fmtNum(top.values.reduce(max))} kg'),
+              Stat('Best e1RM', e1rm.isEmpty ? '–' : '${fmtNum(e1rm.values.reduce(max))} kg'),
+              Stat('Sessions', '${bySession.length}'),
             ]),
             if (dates.length > 1) ...[
               const SectionTitle('Trend'),
               Card(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 20, 16, 8),
-                  child: SizedBox(
-                    height: 240,
-                    child: _TrendChart(dates: dates, top: top, e1rm: e1rm),
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Wrap(
-                  spacing: 16,
-                  children: [
-                    _Legend(color: Theme.of(context).colorScheme.primary, label: 'Top set'),
-                    if (e1rm.isNotEmpty) _Legend(color: Theme.of(context).colorScheme.tertiary, label: 'Estimated 1RM'),
-                  ],
-                ),
-              ),
-            ],
-            const SectionTitle('History'),
-            for (final d in sessionDates)
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(14),
+                  padding: const EdgeInsets.fromLTRB(8, 20, 16, 12),
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(fmtDate(d), style: const TextStyle(fontWeight: FontWeight.w700)),
-                      const SizedBox(height: 8),
+                      SizedBox(height: 240, child: _TrendChart(dates: dates, top: top, e1rm: e1rm)),
+                      const SizedBox(height: 12),
                       Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
+                        spacing: 16,
                         children: [
-                          for (final s
-                              in bySession[d]!
-                                ..sort((a, b) => (a['setNumber'] as int).compareTo(b['setNumber'] as int)))
-                            Chip(
-                              visualDensity: VisualDensity.compact,
-                              label: Text(
-                                '${fmtNum(s['weightKg'] as num)} × ${s['reps']}'
-                                '${s['effort'] == null ? '' : ' @${fmtNum(s['effort'] as num)}'}',
-                              ),
-                            ),
+                          if (e1rm.isNotEmpty) _Legend(color: Theme.of(context).colorScheme.primary, label: 'Estimated 1RM'),
+                          _Legend(color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.35), label: 'Top set'),
                         ],
                       ),
                     ],
                   ),
                 ),
               ),
+            ],
+            const SectionTitle('History'),
+            GroupCard(
+              children: [
+                for (final d in sessionDates)
+                  ListTile(
+                    title: Text(fmtDate(d)),
+                    subtitle: Text(
+                      (bySession[d]!..sort((a, b) => (a['setNumber'] as int).compareTo(b['setNumber'] as int)))
+                          .map(
+                            (s) =>
+                                '${fmtNum(s['weightKg'] as num)}×${s['reps']}'
+                                '${s['effort'] == null ? '' : ' @${fmtNum(s['effort'] as num)}'}',
+                          )
+                          .join('   '),
+                      style: mono(context, size: 13, color: Theme.of(context).colorScheme.onSurfaceVariant),
+                    ),
+                  ),
+              ],
+            ),
           ],
         );
       },
@@ -329,12 +355,12 @@ class _Legend extends StatelessWidget {
     mainAxisSize: MainAxisSize.min,
     children: [
       Container(
-        width: 12,
-        height: 12,
+        width: 8,
+        height: 8,
         decoration: BoxDecoration(color: color, shape: BoxShape.circle),
       ),
-      const SizedBox(width: 6),
-      Text(label, style: Theme.of(context).textTheme.labelMedium),
+      const SizedBox(width: 8),
+      Text(label, style: TextStyle(fontSize: 13, color: Theme.of(context).colorScheme.onSurfaceVariant)),
     ],
   );
 }
@@ -355,16 +381,18 @@ class _TrendChart extends StatelessWidget {
       isCurved: true,
       preventCurveOverShooting: true,
       color: color,
-      barWidth: 3,
-      dotData: const FlDotData(show: true),
-      belowBarData: BarAreaData(show: true, color: color.withValues(alpha: 0.12)),
+      barWidth: 2.5,
+      // Only the latest point gets a dot.
+      dotData: FlDotData(checkToShowDot: (spot, bar) => spot == bar.spots.last),
     );
     final step = (dates.length / 5).ceil();
     return LineChart(
+      duration: const Duration(milliseconds: 500),
+      curve: ease,
       LineChartData(
         gridData: FlGridData(
           drawVerticalLine: false,
-          getDrawingHorizontalLine: (_) => FlLine(color: scheme.outlineVariant.withValues(alpha: 0.5), strokeWidth: 1),
+          getDrawingHorizontalLine: (_) => FlLine(color: scheme.outlineVariant, strokeWidth: 1),
         ),
         borderData: FlBorderData(show: false),
         lineTouchData: LineTouchData(
@@ -374,7 +402,7 @@ class _TrendChart extends StatelessWidget {
               for (final s in spots)
                 LineTooltipItem(
                   '${shortDate(dates[s.x.toInt()])}: ${fmtNum(s.y)} kg',
-                  TextStyle(color: s.bar.color, fontWeight: FontWeight.w700),
+                  mono(context, size: 12, color: scheme.onInverseSurface),
                 ),
             ],
           ),
@@ -390,7 +418,7 @@ class _TrendChart extends StatelessWidget {
                   ? const SizedBox.shrink()
                   : SideTitleWidget(
                       meta: meta,
-                      child: Text(fmtNum(v), style: Theme.of(context).textTheme.labelSmall),
+                      child: Text(fmtNum(v), style: mono(context, size: 11, color: scheme.onSurfaceVariant)),
                     ),
             ),
           ),
@@ -403,12 +431,12 @@ class _TrendChart extends StatelessWidget {
                   ? const SizedBox.shrink()
                   : SideTitleWidget(
                       meta: meta,
-                      child: Text(shortDate(dates[v.toInt()]), style: Theme.of(context).textTheme.labelSmall),
+                      child: Text(shortDate(dates[v.toInt()]), style: mono(context, size: 11, color: scheme.onSurfaceVariant)),
                     ),
             ),
           ),
         ),
-        lineBarsData: [line(top, scheme.primary), if (e1rm.isNotEmpty) line(e1rm, scheme.tertiary)],
+        lineBarsData: [line(top, scheme.onSurface.withValues(alpha: 0.35)), if (e1rm.isNotEmpty) line(e1rm, scheme.primary)],
       ),
     );
   }
