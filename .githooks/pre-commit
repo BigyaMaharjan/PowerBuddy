@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Blocks commits of secrets and personal data. Enable once per clone:
+#   git config core.hooksPath .githooks
+set -eu
+
+files=$(git diff --cached --name-only --diff-filter=ACM)
+bad=$(printf '%s\n' "$files" | grep -E '(\.xlsx$|\.pfx$|\.key$|(^|/)secrets\.json$|(^|/)keys/|(^|/)\.env$|(^|/)\.env\.[^/]+$|appsettings\..*\.local\.json$)' | grep -v -E '(^|/)\.env\.example$' || true)
+if [ -n "$bad" ]; then
+  echo "Blocked: sensitive files are staged. Unstage them with: git rm --cached <file>"
+  printf '%s\n' "$bad"
+  exit 1
+fi
+
+# Secret-looking values added in this commit. Known throwaway dev and test values are allowed.
+added=$(git diff --cached -U0 | grep -E '^\+' | grep -v '^+++' || true)
+secret=$(printf '%s\n' "$added" | grep -E -i 'GOCSPX|BEGIN [A-Z ]*PRIVATE KEY|ClientSecret"?[[:space:]]*[:=][[:space:]]*"[^"$]+"|Password=[^;"$]+' | grep -v -E 'powerbuddy_dev|Correct-Horse-Battery-1|Wrong-Password-123|LocalCoach-Test|LocalAthlete-Test' || true)
+if [ -n "$secret" ]; then
+  echo "Blocked: a secret-looking value is being added. Move it to user-secrets or environment variables."
+  printf '%s\n' "$secret"
+  exit 1
+fi

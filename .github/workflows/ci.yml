@@ -41,3 +41,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker build -t powerbuddy-api:ci .
+
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: No sensitive files are tracked
+        run: |
+          if git ls-files | grep -E '(\.xlsx$|\.pfx$|\.key$|(^|/)secrets\.json$|(^|/)keys/|(^|/)\.env$|appsettings\..*\.local\.json$)'; then
+            echo "Sensitive files are tracked. Remove them with git rm --cached."; exit 1
+          fi
