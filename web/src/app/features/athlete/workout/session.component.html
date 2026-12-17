@@ -1,0 +1,116 @@
+<p><a routerLink="/athlete">← Dashboard</a></p>
+
+@if (session(); as s) {
+  <h1>Workout {{ s.session.sessionDate }}</h1>
+  <p class="muted">
+    Status: {{ s.session.status }}
+    @if (readOnly()) {
+      · finished, read only
+    }
+  </p>
+
+  @if (!online()) {
+    <p class="banner" role="status">
+      You are offline. Sets cannot be saved until the connection returns.
+    </p>
+  }
+  @if (error(); as message) {
+    <p class="error" role="alert">{{ message }}</p>
+  }
+
+  @for (row of rows(); track row.key; let i = $index) {
+    <section class="set card" [class.saved]="statusOf(row) === 'saved' && !forms.at(i).dirty">
+      <header>
+        <strong>{{ row.exerciseName }}</strong>
+        <span class="muted">Set {{ row.setNumber }}</span>
+        <span class="status" [attr.data-status]="statusOf(row)">
+          @switch (statusOf(row)) {
+            @case ('saving') {
+              Saving…
+            }
+            @case ('error') {
+              Not saved, try again
+            }
+            @default {
+              @if (forms.at(i).dirty) {
+                Not saved
+              } @else {
+                Saved
+              }
+            }
+          }
+        </span>
+      </header>
+
+      @if (row.target; as t) {
+        <p class="prescribed">
+          Target: {{ reps(t) }} reps
+          @if (t.targetWeightKg !== null) {
+            · {{ t.targetWeightKg }} kg
+          }
+          @if (t.targetEffort !== null) {
+            · RPE {{ t.targetEffort }}
+          }
+        </p>
+      }
+
+      <form [formGroup]="forms.at(i)" class="performed" (ngSubmit)="save(i)">
+        <label>
+          Reps
+          <input type="number" inputmode="numeric" min="0" step="1" formControlName="reps" />
+        </label>
+        <label>
+          Weight (kg)
+          <input type="number" inputmode="decimal" min="0" step="0.5" formControlName="weight" />
+        </label>
+        <label>
+          RPE
+          <input
+            type="number"
+            inputmode="decimal"
+            min="1"
+            max="10"
+            step="0.5"
+            formControlName="effort"
+          />
+        </label>
+        <label class="done">
+          <input type="checkbox" formControlName="done" />
+          Done
+        </label>
+        <div class="actions">
+          @if (row.target && !readOnly()) {
+            <button type="button" class="ghost" (click)="copyTarget(i)">Use target</button>
+          }
+          @if (!readOnly()) {
+            <button
+              type="submit"
+              [disabled]="forms.at(i).invalid || !online() || statusOf(row) === 'saving'"
+            >
+              Save set
+            </button>
+          }
+        </div>
+      </form>
+    </section>
+  }
+
+  @if (!readOnly()) {
+    <div class="finish">
+      @if (hasUnsaved()) {
+        <p class="muted">Save or discard your edited sets before finishing.</p>
+      }
+      <button
+        type="button"
+        (click)="finish()"
+        [disabled]="hasUnsaved() || finishing() || !online()"
+      >
+        {{ finishing() ? 'Finishing…' : 'Finish workout' }}
+      </button>
+    </div>
+  }
+} @else if (error(); as message) {
+  <p class="error" role="alert">{{ message }}</p>
+} @else {
+  <p class="muted">Loading…</p>
+}

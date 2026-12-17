@@ -48,11 +48,14 @@ Kept up to date as work lands. Items are grouped by what they need.
 3. Done: the dev connection string is in user-secrets (`ConnectionStrings:Default`), not in `appsettings.Development.json`. Left as they are: the password in `docker-compose.yml`, `ci.yml`, and the test fixtures' fallback strings. These are throwaway local/CI values.
 4. User acceptance testing with the coach and an athlete.
 
-## G. Front end (not started)
+## G. Front end (Angular, in `web/`)
 
-1. Angular PWA shell (Phase 1 deliverable).
-2. Program and workout screens, set logging, offline queue (Phases 4 and 6).
-3. Charts with Apache ECharts, dark mode, and responsive layout (Phases 6 and 7).
+1. Done: Angular 22 app with a PWA shell (service worker and manifest). Sign-in, role-based routes (athlete and coach), and cookie sessions with CSRF. Architecture is in `web/README.md`.
+2. Done: athlete dashboard, training day, and workout session with set logging. Each set saves on its own, and a client id makes retries safe. Nothing is prefilled with prescribed values. Unsaved sets block finishing and warn on leaving.
+3. Done: coach athletes (create and list), workbook import (preview, then confirm), and read-only session list.
+4. Checked: unit tests (10) and production build pass. The main calls were run against the real API through the dev proxy: sign-in, role checks, import preview and confirm, start, save, retry, update, and finish.
+5. Not yet clicked through in a browser. Do this before Phase 1 sign-off.
+6. Not built yet: offline queue and pending-sync states (Phase 6), charts with Apache ECharts (Phases 6-7), dark mode (Phase 7), the coach's Drive connection screens, and an analytics screen.
 
 ## H. Scale
 

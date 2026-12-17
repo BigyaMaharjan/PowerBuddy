@@ -1,0 +1,30 @@
+<h1>Athlete sessions</h1>
+
+@if (error(); as message) {
+  <p class="error" role="alert">{{ message }}</p>
+} @else if (sessions(); as list) {
+  @if (list.length === 0) {
+    <p class="muted">No sessions yet.</p>
+  } @else {
+    <table>
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Status</th>
+          <th>Completed</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (session of list; track session.id) {
+          <tr>
+            <td>{{ session.sessionDate }}</td>
+            <td>{{ session.status }}</td>
+            <td>{{ session.completedAt ?? '–' }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+} @else {
+  <p class="muted">Loading…</p>
+}
