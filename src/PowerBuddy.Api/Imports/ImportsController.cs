@@ -21,7 +21,7 @@ public sealed class ImportsController(IWorkbookUploadService uploads) : Controll
         return Ok(await uploads.UploadAsync(Caller.From(User), athleteId, stream, ct));
     }
 
-    // Shows what an upload would do, without activating anything. Upload the same file to activate it.
+    // Shows what an import would do, without activating anything. Confirm with the returned previewToken to activate exactly that file.
     [HttpPost("preview")]
     [RequestSizeLimit(ImportService.MaxWorkbookBytes + 1024 * 1024)]
     public async Task<IActionResult> Preview([Required] IFormFile file, CancellationToken ct)
@@ -30,8 +30,13 @@ public sealed class ImportsController(IWorkbookUploadService uploads) : Controll
             return Problem("Only .xlsx workbooks are accepted.", statusCode: StatusCodes.Status400BadRequest);
 
         await using var stream = file.OpenReadStream();
-        return Ok(await uploads.PreviewAsync(stream, ct));
+        return Ok(await uploads.PreviewAsync(Caller.From(User), stream, ct));
     }
+
+    // Activates a previewed workbook. A preview token works once and expires after 15 minutes.
+    [HttpPost("confirm")]
+    public async Task<IActionResult> Confirm([FromQuery] Guid athleteId, [FromQuery] Guid previewToken, CancellationToken ct) =>
+        Ok(await uploads.ConfirmAsync(Caller.From(User), athleteId, previewToken, ct));
 
     [HttpGet]
     public async Task<IActionResult> List(CancellationToken ct) => Ok(await uploads.ListRunsAsync(ct));

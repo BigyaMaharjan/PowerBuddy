@@ -206,6 +206,31 @@ public sealed class ApiTests(ApiFixture fixture)
         Assert.Equal(2, preview.GetProperty("sheets").GetArrayLength());
     }
 
+    [SkippableFact]
+    public async Task Previewed_workbook_activates_only_on_confirm_and_only_once()
+    {
+        Skip.IfNot(fixture.Available, fixture.UnavailableReason);
+        await fixture.CreateUserAsync(Roles.Coach, "confirm-coach@test.local");
+        await fixture.CreateUserAsync(Roles.Coach, "confirm-other-coach@test.local");
+        var athleteId = await fixture.CreateUserAsync(Roles.Athlete, "confirm-athlete@test.local");
+        var coach = await LoginAsync("confirm-coach@test.local");
+        var otherCoach = await LoginAsync("confirm-other-coach@test.local");
+
+        var preview = await (await coach.PostAsync("/api/imports/preview", Upload(ApiFixture.Workbook(80)))).Content.ReadFromJsonAsync<JsonElement>();
+        var token = preview.GetProperty("previewToken").GetGuid();
+        var url = $"/api/imports/confirm?athleteId={athleteId}&previewToken={token}";
+
+        // Another coach cannot use someone else's preview, and the refusal does not spend it.
+        Assert.Equal(HttpStatusCode.BadRequest, (await otherCoach.PostAsync(url, null)).StatusCode);
+
+        var confirmed = await coach.PostAsync(url, null);
+        Assert.Equal(HttpStatusCode.OK, confirmed.StatusCode);
+        Assert.Equal("Succeeded", (await confirmed.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("status").GetString());
+
+        // A preview works once.
+        Assert.Equal(HttpStatusCode.BadRequest, (await coach.PostAsync(url, null)).StatusCode);
+    }
+
     // Antiforgery tokens are bound to the signed-in user, so this must run again after every sign-in.
     private static async Task<HttpClient> WithCsrfAsync(HttpClient client)
     {
